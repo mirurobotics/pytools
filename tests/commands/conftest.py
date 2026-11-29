@@ -1,7 +1,10 @@
+from pathlib import Path
+
 import pytest
 
-from pytools.commands import lint
+from pytools.commands import coverage, lint
 from pytools.services.lint.lint import LintOptions
+from pytools.services.pytestcov.pytestcov import ModuleCoverage
 
 
 @pytest.fixture
@@ -10,3 +13,15 @@ def lint_calls(monkeypatch: pytest.MonkeyPatch) -> list[LintOptions]:
     calls: list[LintOptions] = []
     monkeypatch.setattr(lint, "run_lint", calls.append)
     return calls
+
+
+@pytest.fixture
+def measured_roots(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    roots: list[Path] = []
+
+    def measure(root: Path) -> list[ModuleCoverage]:
+        roots.append(root)
+        return []
+
+    monkeypatch.setattr(coverage, "measure", measure)
+    return roots

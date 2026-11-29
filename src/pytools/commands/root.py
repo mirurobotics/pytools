@@ -1,5 +1,6 @@
 import argparse
 
+from pytools.commands.coverage import add_coverage_commands
 from pytools.commands.lint import add_lint_command
 
 
@@ -16,4 +17,5 @@ def _new_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(required=True)
     add_lint_command(commands)
+    add_coverage_commands(commands)
     return parser

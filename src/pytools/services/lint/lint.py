@@ -1,4 +1,3 @@
-import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -6,6 +5,7 @@ from dataclasses import dataclass
 from pytools.services.lint import external
 from pytools.services.lint.linter.rules import Config
 from pytools.services.lint.linter.run import run_linter
+from pytools.services.output.output import write_line
 
 
 class LintError(Exception):
@@ -29,7 +29,7 @@ def run_lint(opts: LintOptions) -> None:
     failures = [result.name for result in results if result.failed]
     if failures:
         raise LintError(f"lint failed: {', '.join(failures)}")
-    _write("Lint complete")
+    write_line("Lint complete")
 
 
 @dataclass(frozen=True)
@@ -55,12 +55,12 @@ def _run_custom_linter(opts: LintOptions) -> bool:
         return False
     count = run_linter(files, opts.linter_config)
     if count:
-        _write(f"{count} violation(s) found.")
+        write_line(f"{count} violation(s) found.")
     return count == 0
 
 
 def _timed_run(name: str, run: Callable[[], bool]) -> _StepResult:
-    _write(f"Running {name}...")
+    write_line(f"Running {name}...")
     start = time.monotonic()
     passed = run()
     return _StepResult(name, time.monotonic() - start, failed=not passed)
@@ -73,7 +73,7 @@ def _print_timings(results: list[_StepResult], total_seconds: float) -> None:
     lines = ["", "Timings", "-------"]
     for name, seconds in rows:
         lines.append(f"{name:<{width}} {_format_duration(seconds):>7}")
-    _write("\n".join(lines))
+    write_line("\n".join(lines))
 
 
 def _format_duration(seconds: float) -> str:
@@ -82,8 +82,3 @@ def _format_duration(seconds: float) -> str:
         return f"{rounded:.1f}s"
     minutes, remainder = divmod(round(rounded), 60)
     return f"{minutes}m{remainder:02d}s"
-
-
-def _write(message: str) -> None:
-    sys.stdout.write(f"{message}\n")
-    sys.stdout.flush()
