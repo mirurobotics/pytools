@@ -103,7 +103,8 @@ def test_run_covgate_suggests_minimum_within_tolerance(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     opts = CovgateOptions(tightness_tolerance=0.495)
-    _passed, out = _check([_module(80.0, 90.07)], opts, capsys)
+    passed, out = _check([_module(80.0, 90.07)], opts, capsys)
+    assert not passed
     assert "update .covgate to >= 89.58)" in out
 
 
