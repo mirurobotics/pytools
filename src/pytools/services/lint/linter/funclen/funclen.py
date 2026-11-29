@@ -6,6 +6,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     Diagnostic,
     Function,
     Rule,
+    docstring,
     functions,
     is_code_line,
     start_line,
@@ -35,7 +36,7 @@ def _check_function(
 
 
 def _count_lines(file: CheckInput, func: Function) -> int:
-    body = func.body[1:] if ast.get_docstring(func) is not None else func.body
+    body = func.body[1:] if docstring(func) is not None else func.body
     if not body:
         return 0
     skip = _literal_tail_lines(body)

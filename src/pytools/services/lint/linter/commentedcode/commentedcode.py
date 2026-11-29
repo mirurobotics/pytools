@@ -98,7 +98,7 @@ def _is_code(text: str) -> bool:
         return False
     docstrings = _docstrings(tree)
     stmts = [node for node in ast.walk(tree) if isinstance(node, ast.stmt)]
-    if not all(_is_plausible(stmt, docstrings) for stmt in stmts):
+    if not all(stmt in docstrings or _is_plausible(stmt) for stmt in stmts):
         return False
     return any(_is_code_stmt(stmt) for stmt in stmts)
 
@@ -133,20 +133,17 @@ def _has_non_ascii_name(source: str) -> bool:
     return not all(name.isascii() for name in names)
 
 
-def _docstrings(tree: ast.Module) -> set[ast.expr]:
+def _docstrings(tree: ast.Module) -> set[ast.stmt]:
     scopes: list[Function | ast.ClassDef] = [
         node
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
     ]
-    docs = [docstring(scope) for scope in scopes]
-    return {doc for doc in docs if doc is not None}
+    return {scope.body[0] for scope in scopes if docstring(scope) is not None}
 
 
-def _is_plausible(stmt: ast.stmt, docstrings: set[ast.expr]) -> bool:
-    if not isinstance(stmt, ast.Expr):
-        return True
-    return stmt.value in docstrings or isinstance(stmt.value, _CODE_EXPRS)
+def _is_plausible(stmt: ast.stmt) -> bool:
+    return not isinstance(stmt, ast.Expr) or isinstance(stmt.value, _CODE_EXPRS)
 
 
 def _is_code_stmt(stmt: ast.stmt) -> bool:
