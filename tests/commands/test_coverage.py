@@ -28,7 +28,7 @@ def service_calls(monkeypatch: pytest.MonkeyPatch) -> list[Call]:
     return calls
 
 
-def test_covgate_handler_runs_covgate_with_default_options(
+def test_covgate_handler_passes_default_options(
     service_calls: list[Call],
 ) -> None:
     args = _parse(["covgate"])
@@ -39,7 +39,7 @@ def test_covgate_handler_runs_covgate_with_default_options(
     assert service_calls == [("covgate", _measured(), opts)]
 
 
-def test_covgate_handler_runs_covgate_with_flag_options(
+def test_covgate_handler_passes_flag_options(
     service_calls: list[Call],
 ) -> None:
     args = _parse(

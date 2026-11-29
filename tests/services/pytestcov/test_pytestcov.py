@@ -48,7 +48,7 @@ def test_measure_reports_each_measured_directory(
     ]
 
 
-def test_measure_ignores_covgate_without_measured_files(
+def test_measure_ignores_unmeasured_covgate(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     src = tmp_path / "src"
@@ -93,10 +93,6 @@ def test_measure_fails_when_pytest_fails(
         measure(tmp_path)
 
 
-def _measured_report() -> str:
-    return _report({"src/main.py": {"num_statements": 4, "covered_lines": 4}})
-
-
 def _fake_pytest(
     monkeypatch: pytest.MonkeyPatch, returncode: int, report: str
 ) -> list[Call]:
@@ -112,6 +108,10 @@ def _fake_pytest(
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     return calls
+
+
+def _measured_report() -> str:
+    return _report({"src/main.py": {"num_statements": 4, "covered_lines": 4}})
 
 
 def test_parse_report_reads_line_and_branch_counts(tmp_path: Path) -> None:
@@ -198,7 +198,7 @@ def test_parse_report_fails_without_report(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_coverage_by_directory_sums_files_directly_in_each_directory(
+def test_coverage_by_directory_sums_own_files(
     files: list[_FileCoverage], expected: dict[Path, float]
 ) -> None:
     assert _coverage_by_directory(Path("/src"), files) == expected

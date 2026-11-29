@@ -41,7 +41,13 @@ def test_run_covratchet_keeps_minimum_at_coverage(
     assert covgate_file.read_text() == "90\n"
 
 
-def test_run_covratchet_writes_covgate_for_module_without_one(
+def _write_covgate(directory: Path, content: str) -> Path:
+    covgate_file = directory / ".covgate"
+    covgate_file.write_text(content)
+    return covgate_file
+
+
+def test_run_covratchet_writes_new_covgate(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     covgate_file = tmp_path / ".covgate"
@@ -49,12 +55,6 @@ def test_run_covratchet_writes_covgate_for_module_without_one(
     assert covgate_file.read_text() == "40.0\n"
     assert "🆕 app: 40.0%" in out
     assert "Done. Updated: 1, Unchanged: 0" in out
-
-
-def _write_covgate(directory: Path, content: str) -> Path:
-    covgate_file = directory / ".covgate"
-    covgate_file.write_text(content)
-    return covgate_file
 
 
 def _ratchet(modules: list[ModuleCoverage], capsys: pytest.CaptureFixture[str]) -> str:
