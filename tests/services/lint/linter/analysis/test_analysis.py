@@ -161,6 +161,18 @@ def test_module_header_end(parse: Parse, source: str, expected: int) -> None:
 
 
 @pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        pytest.param([], [], id="empty"),
+        pytest.param([3], [[3]], id="one-line"),
+        pytest.param([1, 2, 4, 6, 7], [[1, 2], [4], [6, 7]], id="gaps"),
+    ],
+)
+def test_line_groups(lines: list[int], expected: list[list[int]]) -> None:
+    assert line_groups(lines) == expected
+
+
+@pytest.mark.parametrize(
     ("source", "expected"),
     [
         pytest.param('"""Doc."""\nLIMIT = 1\n', "Doc.", id="module"),
@@ -189,15 +201,3 @@ def test_docstring_of_definition(parse: Parse, source: str) -> None:
     doc = docstring(owner)
     assert doc is not None
     assert doc.value == "Doc."
-
-
-@pytest.mark.parametrize(
-    ("lines", "expected"),
-    [
-        pytest.param([], [], id="empty"),
-        pytest.param([3], [[3]], id="one-line"),
-        pytest.param([1, 2, 4, 6, 7], [[1, 2], [4], [6, 7]], id="gaps"),
-    ],
-)
-def test_line_groups(lines: list[int], expected: list[list[int]]) -> None:
-    assert line_groups(lines) == expected
