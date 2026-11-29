@@ -55,6 +55,21 @@ def _fail_measure(_root: Path) -> list[ModuleCoverage]:
     raise CoverageError
 
 
+def test_covratchet_handler_exits_on_write_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(coverage, "measure", _measure)
+    monkeypatch.setattr(coverage, "run_covratchet", _fail_ratchet)
+    args = _parse(["covratchet"])
+    with pytest.raises(SystemExit) as excinfo:
+        args.handler(args)
+    assert isinstance(excinfo.value.__cause__, CoverageError)
+
+
+def _fail_ratchet(_modules: list[ModuleCoverage]) -> None:
+    raise CoverageError
+
+
 def test_covgate_handler_exits_below_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(coverage, "measure", _measure)
     monkeypatch.setattr(coverage, "run_covgate", lambda _modules: False)

@@ -11,8 +11,8 @@ class _Skipped:
 
 @dataclass(frozen=True)
 class _Raised:
-    minimum: float
     actual: float
+    minimum: float
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ def _outcome_of(module: ModuleCoverage) -> _Outcome:
         return _Skipped()
     actual, minimum = module.coverage or 0.0, module.threshold.percent
     if actual > minimum:
-        return _Raised(minimum, actual)
+        return _Raised(actual, minimum)
     return _Kept(actual, minimum)
 
 
@@ -49,7 +49,7 @@ def _outcome_line(name: str, outcome: _Outcome) -> str:
     match outcome:
         case _Skipped():
             return f"⏭️  {name}: skipped (threshold: 0)"
-        case _Raised(minimum, actual):
+        case _Raised(actual, minimum):
             return f"⬆️  {name}: {minimum}% → {actual}%"
         case _Kept(actual, minimum):
             return f"─  {name}: {actual}% (threshold: {minimum}%)"
