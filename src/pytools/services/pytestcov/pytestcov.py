@@ -91,10 +91,12 @@ def _run_pytest_cov(root: Path) -> list[_FileCoverage]:
 def _parse_report(root: Path, report: Path) -> list[_FileCoverage]:
     try:
         files = json.loads(report.read_text())["files"]
-    except (OSError, ValueError, KeyError) as err:
+        return [
+            _file_coverage(root / name, entry["summary"])
+            for name, entry in files.items()
+        ]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as err:
         raise CoverageError(f"could not parse coverage report: {err}") from err
-    summaries = {root / name: entry["summary"] for name, entry in files.items()}
-    return [_file_coverage(path, summary) for path, summary in summaries.items()]
 
 
 def _file_coverage(path: Path, summary: dict[str, int]) -> _FileCoverage:

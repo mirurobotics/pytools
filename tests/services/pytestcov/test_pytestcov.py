@@ -171,7 +171,18 @@ def _report(files: dict[str, dict[str, int]]) -> str:
     return json.dumps({"files": entries})
 
 
-@pytest.mark.parametrize("content", ["not json", '{"data": []}'])
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("not json", id="not json"),
+        pytest.param('{"data": []}', id="no files"),
+        pytest.param("[]", id="not an object"),
+        pytest.param('{"files": []}', id="files not an object"),
+        pytest.param('{"files": {"a.py": {}}}', id="no summary"),
+        pytest.param(_report({"a.py": {"num_statements": 4}}), id="no covered lines"),
+        pytest.param(_report({"a.py": {"covered_lines": 4}}), id="no statements"),
+    ],
+)
 def test_parse_report_fails_on_unparsable_report(tmp_path: Path, content: str) -> None:
     report = tmp_path / "coverage.json"
     report.write_text(content)
