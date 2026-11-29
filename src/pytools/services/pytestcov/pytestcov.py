@@ -107,6 +107,10 @@ def _display_name(src: Path, directory: Path) -> str:
     return SRC_DIR if relative == Path() else str(relative)
 
 
+class PercentRangeError(ValueError):
+    pass
+
+
 def _read_threshold(covgate_file: Path) -> float | None:
     try:
         lines = covgate_file.read_text(encoding="utf-8").splitlines()
@@ -115,12 +119,18 @@ def _read_threshold(covgate_file: Path) -> float | None:
     except (OSError, UnicodeDecodeError) as err:
         raise CoverageError(f"could not read {covgate_file}: {err}") from err
     try:
-        minimum = float(lines[0] if lines else "")
+        return parse_percent(lines[0] if lines else "")
+    except PercentRangeError as err:
+        raise CoverageError(f"{covgate_file} must be between 0 and 100") from err
     except ValueError as err:
         raise CoverageError(f"could not parse {covgate_file}: {err}") from err
-    if not 0 <= minimum <= 100:
-        raise CoverageError(f"{covgate_file} must be between 0 and 100")
-    return minimum
+
+
+def parse_percent(raw: str) -> float:
+    percent = float(raw)
+    if not 0 <= percent <= 100:
+        raise PercentRangeError(f"expected a percent between 0 and 100, got {percent}")
+    return percent
 
 
 def write_threshold(covgate_file: Path, minimum: float) -> None:
