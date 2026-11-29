@@ -56,19 +56,14 @@ def run_covgate(modules: list[ModuleCoverage], opts: CovgateOptions) -> bool:
 
 
 def _status_of(module: ModuleCoverage, opts: CovgateOptions) -> _Status:
-    if module.threshold is None:
-        return _status_against(module.coverage, opts.default_threshold, None)
-    checks_tightness = opts.tightness and module.coverage > 0
-    tolerance = opts.tightness_tolerance if checks_tightness else None
-    return _status_against(module.coverage, module.threshold, tolerance)
-
-
-def _status_against(actual: float, minimum: float, tolerance: float | None) -> _Status:
+    actual = module.coverage
+    minimum = opts.default_threshold if module.threshold is None else module.threshold
     if actual < minimum:
         return _Below(actual, minimum)
     gap = round(actual - minimum, 2)
-    if tolerance is not None and gap > tolerance:
-        return _Loose(actual, minimum, gap, round(actual - tolerance, 2))
+    checks_tightness = module.threshold is not None and opts.tightness
+    if checks_tightness and gap > opts.tightness_tolerance:
+        return _Loose(actual, minimum, gap, round(actual - opts.tightness_tolerance, 2))
     return _Meets(actual, minimum)
 
 
