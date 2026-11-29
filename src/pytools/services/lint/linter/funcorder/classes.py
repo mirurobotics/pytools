@@ -7,6 +7,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     DEFS,
     CheckInput,
     Function,
+    docstring,
     walk_outside,
 )
 from pytools.services.lint.linter.analysis.names import outer_parts
@@ -264,7 +265,7 @@ def _has_methods(decl: Decl) -> bool:
 
 
 def _has_body(func: Function) -> bool:
-    body = func.body[1:] if ast.get_docstring(func) is not None else func.body
+    body = func.body[1:] if docstring(func) is not None else func.body
     return not all(
         isinstance(stmt, ast.Expr)
         and isinstance(stmt.value, ast.Constant)

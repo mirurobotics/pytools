@@ -7,6 +7,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     Diagnostic,
     Function,
     Rule,
+    docstring,
 )
 from pytools.services.lint.linter.analysis.nolint import has_nolint_on_lines
 
@@ -68,21 +69,17 @@ def check(file: CheckInput) -> list[Diagnostic]:
 def _check_docstring(
     file: CheckInput, owner: Function | ast.ClassDef
 ) -> Diagnostic | None:
-    first = owner.body[0]
-    doc = ast.get_docstring(owner)
-    if not isinstance(first, ast.Expr) or doc is None:
+    doc = docstring(owner)
+    if doc is None or not _restates(owner.name, str(doc.value)):
         return None
-    if not _restates(owner.name, doc):
-        return None
-    string = first.value
-    end = string.end_lineno or string.lineno
-    if has_nolint_on_lines(file.comments, Rule.DOCRESTATE, string.lineno, end):
+    end = doc.end_lineno or doc.lineno
+    if has_nolint_on_lines(file.comments, Rule.DOCRESTATE, doc.lineno, end):
         return None
     message = (
         f"docstring for {owner.name} only restates its name; "
         "say what it does or remove it"
     )
-    return Diagnostic(file.path, string.lineno, message)
+    return Diagnostic(file.path, doc.lineno, message)
 
 
 def _restates(name: str, doc: str) -> bool:

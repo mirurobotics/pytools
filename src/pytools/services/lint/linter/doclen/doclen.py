@@ -7,6 +7,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     CheckInput,
     Diagnostic,
     Function,
+    docstring,
 )
 
 _DELIMITERS: Final = r"^[A-Za-z]*(\"\"\"|'''|\"|')|(\"\"\"|'''|\"|')$"
@@ -30,14 +31,14 @@ def check(file: CheckInput, max_lines: int, max_package_lines: int) -> list[Diag
 def _check_docstring(
     file: CheckInput, owner: ast.Module | Function | ast.ClassDef, limit: int
 ) -> Diagnostic | None:
-    first = owner.body[0] if owner.body else None
-    if not isinstance(first, ast.Expr) or ast.get_docstring(owner) is None:
+    doc = docstring(owner)
+    if doc is None:
         return None
-    count = _count_lines(file, first.value)
+    count = _count_lines(file, doc)
     if count <= limit:
         return None
     message = f"docstring is {count} lines (limit {limit})"
-    return Diagnostic(file.path, first.value.lineno, message)
+    return Diagnostic(file.path, doc.lineno, message)
 
 
 def _count_lines(file: CheckInput, doc: ast.expr) -> int:

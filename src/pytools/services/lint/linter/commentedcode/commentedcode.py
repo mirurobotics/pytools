@@ -12,6 +12,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     Diagnostic,
     Function,
     Rule,
+    docstring,
     is_code_line,
     line_groups,
 )
@@ -138,7 +139,7 @@ def _docstrings(tree: ast.Module) -> set[ast.stmt]:
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
     ]
-    return {scope.body[0] for scope in scopes if ast.get_docstring(scope) is not None}
+    return {scope.body[0] for scope in scopes if docstring(scope) is not None}
 
 
 def _is_plausible(stmt: ast.stmt) -> bool:

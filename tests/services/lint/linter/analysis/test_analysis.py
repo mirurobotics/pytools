@@ -7,6 +7,7 @@ import pytest
 from pytools.services.lint.linter.analysis.analysis import (
     CheckInput,
     Diagnostic,
+    docstring,
     function_body_lines,
     functions,
     is_code_line,
@@ -131,6 +132,37 @@ def test_function_body_lines(parse: Parse, source: str, expected: set[int]) -> N
 )
 def test_module_header_end(parse: Parse, source: str, expected: int) -> None:
     assert module_header_end(parse(source)) == expected
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param('"""Doc."""\nLIMIT = 1\n', "Doc.", id="module"),
+        pytest.param("", None, id="empty"),
+        pytest.param("LIMIT = 1\n", None, id="no-docstring"),
+        pytest.param("1\n", None, id="non-string-expression"),
+        pytest.param('f"""Doc."""\n', None, id="f-string"),
+    ],
+)
+def test_docstring_of_module(parse: Parse, source: str, expected: str | None) -> None:
+    doc = docstring(parse(source).tree)
+    assert (None if doc is None else doc.value) == expected
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param('class A:\n    """Doc."""\n', id="class"),
+        pytest.param('def f():\n    """Doc."""\n', id="def"),
+        pytest.param('async def f():\n    """Doc."""\n', id="async-def"),
+    ],
+)
+def test_docstring_of_definition(parse: Parse, source: str) -> None:
+    owner = parse(source).tree.body[0]
+    assert isinstance(owner, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef)
+    doc = docstring(owner)
+    assert doc is not None
+    assert doc.value == "Doc."
 
 
 @pytest.mark.parametrize(
