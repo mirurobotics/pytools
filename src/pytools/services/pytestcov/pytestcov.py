@@ -20,39 +20,24 @@ class ModuleCoverage:
     name: str
     covgate_file: Path
     threshold: float | None
-    coverage: float | None
+    coverage: float
 
 
 def measure(root: Path) -> list[ModuleCoverage]:
     src = root / SRC_DIR
-    covgate_files = sorted(path for path in src.rglob(_COVGATE_FILE) if path.is_file())
-    thresholds = {path.parent: _read_threshold(path) for path in covgate_files}
-    coverage = _coverage_by_directory(src, _run_pytest_cov(root))
+    files = _run_pytest_cov(root)
+    coverage = _coverage_by_directory(src, files)
     if not coverage:
         raise CoverageError(f"no measured source files under {src}")
     return [
         ModuleCoverage(
             name=_display_name(src, directory),
             covgate_file=directory / _COVGATE_FILE,
-            threshold=thresholds.get(directory),
-            coverage=coverage.get(directory),
+            threshold=_read_threshold(directory / _COVGATE_FILE),
+            coverage=percent,
         )
-        for directory in sorted(thresholds.keys() | coverage.keys())
+        for directory, percent in sorted(coverage.items())
     ]
-
-
-def _read_threshold(covgate_file: Path) -> float:
-    try:
-        lines = covgate_file.read_text().splitlines()
-    except OSError as err:
-        raise CoverageError(f"could not read {covgate_file}: {err}") from err
-    try:
-        minimum = float(lines[0] if lines else "")
-    except ValueError as err:
-        raise CoverageError(f"could not parse {covgate_file}: {err}") from err
-    if not 0 <= minimum <= 100:
-        raise CoverageError(f"{covgate_file} must be between 0 and 100")
-    return minimum
 
 
 @dataclass(frozen=True)
@@ -115,6 +100,22 @@ def _percent_covered(files: list[_FileCoverage]) -> float:
 def _display_name(src: Path, directory: Path) -> str:
     relative = directory.relative_to(src)
     return SRC_DIR if relative == Path() else str(relative)
+
+
+def _read_threshold(covgate_file: Path) -> float | None:
+    if not covgate_file.is_file():
+        return None
+    try:
+        lines = covgate_file.read_text().splitlines()
+    except OSError as err:
+        raise CoverageError(f"could not read {covgate_file}: {err}") from err
+    try:
+        minimum = float(lines[0] if lines else "")
+    except ValueError as err:
+        raise CoverageError(f"could not parse {covgate_file}: {err}") from err
+    if not 0 <= minimum <= 100:
+        raise CoverageError(f"{covgate_file} must be between 0 and 100")
+    return minimum
 
 
 def write_threshold(covgate_file: Path, minimum: float) -> None:

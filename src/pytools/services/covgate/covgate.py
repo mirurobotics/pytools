@@ -12,11 +12,6 @@ class CovgateOptions:
 
 
 @dataclass(frozen=True)
-class _NoFiles:
-    pass
-
-
-@dataclass(frozen=True)
 class _Below:
     actual: float
     minimum: float
@@ -36,7 +31,7 @@ class _Meets:
     minimum: float
 
 
-type _Status = _NoFiles | _Below | _Loose | _Meets
+type _Status = _Below | _Loose | _Meets
 
 
 def run_covgate(modules: list[ModuleCoverage], opts: CovgateOptions) -> bool:
@@ -61,8 +56,6 @@ def run_covgate(modules: list[ModuleCoverage], opts: CovgateOptions) -> bool:
 
 
 def _status_of(module: ModuleCoverage, opts: CovgateOptions) -> _Status:
-    if module.coverage is None:
-        return _NoFiles()
     if module.threshold is None:
         return _status_against(module.coverage, opts.default_threshold, None)
     checks_tightness = opts.tightness and module.coverage > 0
@@ -81,8 +74,6 @@ def _status_against(actual: float, minimum: float, tolerance: float | None) -> _
 
 def _status_line(name: str, status: _Status) -> str:
     match status:
-        case _NoFiles():
-            return f"⚠️  {name}: no source files found in coverage data"
         case _Below(actual, minimum):
             return f"❌ {name}: {actual}% (requires {minimum}%)"
         case _Loose(actual, minimum, gap, at_least):

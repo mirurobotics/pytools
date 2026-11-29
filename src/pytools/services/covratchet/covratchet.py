@@ -37,7 +37,7 @@ def run_covratchet(modules: list[ModuleCoverage]) -> None:
 
 
 def _outcome_of(module: ModuleCoverage) -> _Outcome:
-    actual = module.coverage or 0.0
+    actual = module.coverage
     if module.threshold is None:
         return _New(actual)
     minimum = module.threshold
