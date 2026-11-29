@@ -2,25 +2,13 @@ import json
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
 SRC_DIR: Final = "src"
 _COVGATE_FILE: Final = ".covgate"
-
-
-@dataclass(frozen=True)
-class Skip:
-    pass
-
-
-@dataclass(frozen=True)
-class Min:
-    percent: float
-
-
-type Threshold = Skip | Min
 
 
 class CoverageError(Exception):
@@ -31,24 +19,29 @@ class CoverageError(Exception):
 class ModuleCoverage:
     name: str
     covgate_file: Path
-    threshold: Threshold
+    threshold: float | None
     coverage: float | None
 
 
 def measure(root: Path) -> list[ModuleCoverage]:
     src = root / SRC_DIR
     covgate_files = sorted(path for path in src.rglob(_COVGATE_FILE) if path.is_file())
-    if not covgate_files:
-        raise CoverageError(f"no {_COVGATE_FILE} files under {src}")
-    thresholds = {path: _read_threshold(path) for path in covgate_files}
-    files = _run_pytest_cov(root)
+    thresholds = {path.parent: _read_threshold(path) for path in covgate_files}
+    coverage = _coverage_by_directory(src, _run_pytest_cov(root))
+    if not coverage:
+        raise CoverageError(f"no measured source files under {src}")
     return [
-        _module_coverage(src, path, threshold, files)
-        for path, threshold in thresholds.items()
+        ModuleCoverage(
+            name=_display_name(src, directory),
+            covgate_file=directory / _COVGATE_FILE,
+            threshold=thresholds.get(directory),
+            coverage=coverage.get(directory),
+        )
+        for directory in sorted(thresholds.keys() | coverage.keys())
     ]
 
 
-def _read_threshold(covgate_file: Path) -> Threshold:
+def _read_threshold(covgate_file: Path) -> float:
     try:
         lines = covgate_file.read_text().splitlines()
     except OSError as err:
@@ -59,9 +52,7 @@ def _read_threshold(covgate_file: Path) -> Threshold:
         raise CoverageError(f"could not parse {covgate_file}: {err}") from err
     if not 0 <= minimum <= 100:
         raise CoverageError(f"{covgate_file} must be between 0 and 100")
-    if minimum == 0:
-        return Skip()
-    return Min(minimum)
+    return minimum
 
 
 @dataclass(frozen=True)
@@ -105,32 +96,25 @@ def _file_coverage(path: Path, summary: dict[str, int]) -> _FileCoverage:
     return _FileCoverage(path, covered, total)
 
 
-def _module_coverage(
-    src: Path, covgate_file: Path, threshold: Threshold, files: list[_FileCoverage]
-) -> ModuleCoverage:
-    directory = covgate_file.parent
-    return ModuleCoverage(
-        name=_display_name(src, directory),
-        covgate_file=covgate_file,
-        threshold=threshold,
-        coverage=_coverage_under(directory, files),
-    )
+def _coverage_by_directory(src: Path, files: list[_FileCoverage]) -> dict[Path, float]:
+    by_directory: dict[Path, list[_FileCoverage]] = defaultdict(list)
+    for file in files:
+        if file.total > 0 and file.path.is_relative_to(src):
+            by_directory[file.path.parent].append(file)
+    return {
+        directory: _percent_covered(found) for directory, found in by_directory.items()
+    }
+
+
+def _percent_covered(files: list[_FileCoverage]) -> float:
+    total = sum(file.total for file in files)
+    hundredths = sum(file.covered for file in files) * 10000 // total
+    return hundredths / 100
 
 
 def _display_name(src: Path, directory: Path) -> str:
     relative = directory.relative_to(src)
     return SRC_DIR if relative == Path() else str(relative)
-
-
-def _coverage_under(directory: Path, files: list[_FileCoverage]) -> float | None:
-    found = [file for file in files if file.path.is_relative_to(directory)]
-    if not found:
-        return None
-    total = sum(file.total for file in found)
-    if total == 0:
-        return 0.0
-    hundredths = sum(file.covered for file in found) * 10000 // total
-    return hundredths / 100
 
 
 def write_threshold(covgate_file: Path, minimum: float) -> None:
