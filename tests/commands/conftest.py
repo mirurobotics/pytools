@@ -17,7 +17,6 @@ def lint_calls(monkeypatch: pytest.MonkeyPatch) -> list[LintOptions]:
 
 @pytest.fixture
 def measured_roots(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    """Record the root each coverage run measures instead of running the tests."""
     roots: list[Path] = []
 
     def measure(root: Path) -> list[ModuleCoverage]:

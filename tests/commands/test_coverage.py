@@ -12,7 +12,6 @@ type Call = tuple[str, list[ModuleCoverage]]
 
 @pytest.fixture
 def service_calls(monkeypatch: pytest.MonkeyPatch) -> list[Call]:
-    """Record the modules each coverage service receives instead of running tests."""
     calls: list[Call] = []
 
     def run_covgate(modules: list[ModuleCoverage]) -> bool:
