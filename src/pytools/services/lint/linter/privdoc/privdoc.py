@@ -7,6 +7,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     Diagnostic,
     Function,
     Rule,
+    docstring,
     function_body_lines,
     functions,
     is_code_line,
@@ -81,14 +82,13 @@ def _nested_owners(tree: ast.Module) -> list[Function | ast.ClassDef]:
 
 
 def _docstring_line(file: CheckInput, owner: Function | ast.ClassDef) -> int | None:
-    first = owner.body[0]
-    if not isinstance(first, ast.Expr) or ast.get_docstring(owner) is None:
+    doc = docstring(owner)
+    if doc is None:
         return None
-    string = first.value
-    end = string.end_lineno or string.lineno
-    if has_nolint_on_lines(file.comments, Rule.PRIVDOC, string.lineno, end):
+    end = doc.end_lineno or doc.lineno
+    if has_nolint_on_lines(file.comments, Rule.PRIVDOC, doc.lineno, end):
         return None
-    return string.lineno
+    return doc.lineno
 
 
 def _comment_groups(

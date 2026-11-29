@@ -136,6 +136,15 @@ def start_line(node: ast.stmt) -> int:
     return node.lineno
 
 
+def docstring(owner: ast.Module | Function | ast.ClassDef) -> ast.Constant | None:
+    """Return the string node of owner's docstring, or None if it has none."""
+    first = owner.body[0] if owner.body else None
+    value = first.value if isinstance(first, ast.Expr) else None
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return value
+    return None
+
+
 def elif_branch(stmt: ast.If) -> ast.If | None:
     """Return the if an elif after stmt parses to, or None if stmt has none."""
     branch = stmt.orelse[0] if stmt.orelse else None
