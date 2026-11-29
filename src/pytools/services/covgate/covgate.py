@@ -63,8 +63,16 @@ def _status_of(module: ModuleCoverage, opts: CovgateOptions) -> _Status:
     gap = round(actual - minimum, 2)
     checks_tightness = module.threshold is not None and opts.tightness
     if checks_tightness and gap > opts.tightness_tolerance:
-        return _Loose(actual, minimum, gap, round(actual - opts.tightness_tolerance, 2))
+        at_least = _tight_minimum(actual, opts.tightness_tolerance)
+        return _Loose(actual, minimum, gap, at_least)
     return _Meets(actual, minimum)
+
+
+def _tight_minimum(actual: float, tolerance: float) -> float:
+    nearest = round(actual - tolerance, 2)
+    if round(actual - nearest, 2) > tolerance:
+        return round(nearest + 0.01, 2)
+    return nearest
 
 
 def _status_line(name: str, status: _Status) -> str:

@@ -99,19 +99,32 @@ def test_run_covgate_fails_module_with_loose_minimum(
     assert line in out
 
 
+def test_run_covgate_suggests_minimum_within_tolerance(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    opts = CovgateOptions(tightness_tolerance=0.495)
+    _passed, out = _check([_module(80.0, 90.07)], opts, capsys)
+    assert "update .covgate to >= 89.58)" in out
+
+
 @pytest.mark.parametrize(
-    ("coverage", "tolerance", "passed"),
+    ("minimum", "coverage", "tolerance", "passed"),
     [
-        pytest.param(90.5, 0.5, True, id="at tolerance"),
-        pytest.param(90.51, 0.5, False, id="over tolerance"),
-        pytest.param(92.0, 2.0, True, id="custom tolerance"),
+        pytest.param(90.0, 90.5, 0.5, True, id="at tolerance"),
+        pytest.param(15.51, 16.01, 0.5, True, id="at tolerance with float noise"),
+        pytest.param(90.0, 90.51, 0.5, False, id="over tolerance"),
+        pytest.param(90.0, 92.0, 2.0, True, id="custom tolerance"),
     ],
 )
 def test_run_covgate_allows_gap_up_to_tolerance(
-    capsys: pytest.CaptureFixture[str], coverage: float, tolerance: float, passed: bool
+    capsys: pytest.CaptureFixture[str],
+    minimum: float,
+    coverage: float,
+    tolerance: float,
+    passed: bool,
 ) -> None:
     opts = CovgateOptions(tightness_tolerance=tolerance)
-    result, _out = _check([_module(90.0, coverage)], opts, capsys)
+    result, _out = _check([_module(minimum, coverage)], opts, capsys)
     assert result is passed
 
 
