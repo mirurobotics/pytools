@@ -93,6 +93,7 @@ def test_declared_names_gives_lines(
         pytest.param("__init__", True, id="dunder"),
         pytest.param("_name", False, id="leading-underscore"),
         pytest.param("__name", False, id="leading-double-underscore"),
+        pytest.param("_name__", False, id="trailing-dunder-only"),
     ],
 )
 def test_is_public_name(name: str, expected: bool) -> None:
