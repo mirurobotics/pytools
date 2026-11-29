@@ -108,10 +108,10 @@ def _display_name(src: Path, directory: Path) -> str:
 
 
 def _read_threshold(covgate_file: Path) -> float | None:
-    if not covgate_file.is_file():
-        return None
     try:
         lines = covgate_file.read_text().splitlines()
+    except FileNotFoundError:
+        return None
     except OSError as err:
         raise CoverageError(f"could not read {covgate_file}: {err}") from err
     try:

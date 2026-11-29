@@ -237,6 +237,13 @@ def test_read_threshold_returns_none_without_file(tmp_path: Path) -> None:
     assert _read_threshold(tmp_path / ".covgate") is None
 
 
+def test_read_threshold_fails_when_unreadable(tmp_path: Path) -> None:
+    covgate_file = tmp_path / ".covgate"
+    covgate_file.mkdir()
+    with pytest.raises(CoverageError):
+        _read_threshold(covgate_file)
+
+
 def test_write_threshold_writes_minimum_line(tmp_path: Path) -> None:
     covgate_file = tmp_path / ".covgate"
     write_threshold(covgate_file, 95.5)
