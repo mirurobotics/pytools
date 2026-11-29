@@ -5,21 +5,22 @@ import pytest
 
 from pytools.commands import coverage
 from pytools.commands.coverage import add_coverage_commands
-from pytools.services.pytestcov.pytestcov import CoverageError, Min, ModuleCoverage
+from pytools.services.covgate.covgate import CovgateOptions
+from pytools.services.pytestcov.pytestcov import CoverageError, ModuleCoverage
 
-type Call = tuple[str, list[ModuleCoverage]]
+type Call = tuple[str, list[ModuleCoverage], CovgateOptions | None]
 
 
 @pytest.fixture
 def service_calls(monkeypatch: pytest.MonkeyPatch) -> list[Call]:
     calls: list[Call] = []
 
-    def run_covgate(modules: list[ModuleCoverage]) -> bool:
-        calls.append(("covgate", modules))
+    def run_covgate(modules: list[ModuleCoverage], opts: CovgateOptions) -> bool:
+        calls.append(("covgate", modules, opts))
         return True
 
     def run_covratchet(modules: list[ModuleCoverage]) -> None:
-        calls.append(("covratchet", modules))
+        calls.append(("covratchet", modules, None))
 
     monkeypatch.setattr(coverage, "measure", _measure)
     monkeypatch.setattr(coverage, "run_covgate", run_covgate)
@@ -27,16 +28,63 @@ def service_calls(monkeypatch: pytest.MonkeyPatch) -> list[Call]:
     return calls
 
 
-def test_covgate_handler_runs_covgate(service_calls: list[Call]) -> None:
+def test_covgate_handler_runs_covgate_with_default_options(
+    service_calls: list[Call],
+) -> None:
     args = _parse(["covgate"])
     args.handler(args)
-    assert service_calls == [("covgate", _measured())]
+    opts = CovgateOptions(
+        default_threshold=80.0, tightness=True, tightness_tolerance=0.5
+    )
+    assert service_calls == [("covgate", _measured(), opts)]
+
+
+def test_covgate_handler_runs_covgate_with_flag_options(
+    service_calls: list[Call],
+) -> None:
+    args = _parse(
+        [
+            "covgate",
+            "--default-threshold",
+            "70",
+            "--no-tightness",
+            "--tightness-tolerance",
+            "1.5",
+        ]
+    )
+    args.handler(args)
+    opts = CovgateOptions(
+        default_threshold=70.0, tightness=False, tightness_tolerance=1.5
+    )
+    assert service_calls == [("covgate", _measured(), opts)]
+
+
+@pytest.mark.parametrize("raw", ["0", "100"])
+def test_covgate_accepts_percent_bounds(raw: str) -> None:
+    args = _parse(["covgate", "--default-threshold", raw])
+    assert args.default_threshold == float(raw)
+
+
+@pytest.mark.parametrize(
+    ("flag", "raw"),
+    [
+        pytest.param("--default-threshold", "abc", id="not a number"),
+        pytest.param("--default-threshold", "-1", id="below 0"),
+        pytest.param("--default-threshold", "100.01", id="above 100"),
+        pytest.param("--default-threshold", "nan", id="nan"),
+        pytest.param("--tightness-tolerance", "abc", id="tolerance"),
+    ],
+)
+def test_covgate_rejects_invalid_percent(flag: str, raw: str) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        _parse(["covgate", flag, raw])
+    assert excinfo.value.code == 2
 
 
 def test_covratchet_handler_runs_covratchet(service_calls: list[Call]) -> None:
     args = _parse(["covratchet"])
     args.handler(args)
-    assert service_calls == [("covratchet", _measured())]
+    assert service_calls == [("covratchet", _measured(), None)]
 
 
 def test_coverage_handler_exits_on_coverage_error(
@@ -72,7 +120,7 @@ def _fail_ratchet(_modules: list[ModuleCoverage]) -> None:
 
 def test_covgate_handler_exits_below_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(coverage, "measure", _measure)
-    monkeypatch.setattr(coverage, "run_covgate", lambda _modules: False)
+    monkeypatch.setattr(coverage, "run_covgate", lambda _modules, _opts: False)
     args = _parse(["covgate"])
     with pytest.raises(SystemExit) as excinfo:
         args.handler(args)
@@ -84,7 +132,7 @@ def _measure(_root: Path) -> list[ModuleCoverage]:
 
 
 def _measured() -> list[ModuleCoverage]:
-    return [ModuleCoverage("app", Path("src/app/.covgate"), Min(90.0), 50.0)]
+    return [ModuleCoverage("app", Path("src/app/.covgate"), 90.0, 50.0)]
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:
