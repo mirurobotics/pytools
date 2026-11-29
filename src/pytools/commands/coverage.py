@@ -10,9 +10,8 @@ from pytools.services.output.output import write_line
 from pytools.services.pytestcov.pytestcov import (
     CoverageError,
     ModuleCoverage,
-    PercentRangeError,
+    is_percent,
     measure,
-    parse_percent,
 )
 
 _COVGATE_DESCRIPTION: Final = (
@@ -51,7 +50,7 @@ def add_coverage_commands(
 def _bind_covgate_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--default-threshold",
-        type=_parse_percent_flag,
+        type=_parse_percent,
         default=CovgateOptions.default_threshold,
         help="minimum coverage percent for a module without a .covgate file",
     )
@@ -63,19 +62,22 @@ def _bind_covgate_flags(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--tightness-tolerance",
-        type=_parse_percent_flag,
+        type=_parse_percent,
         default=CovgateOptions.tightness_tolerance,
         help="max gap in percentage points between coverage and a .covgate minimum",
     )
 
 
-def _parse_percent_flag(raw: str) -> float:
+def _parse_percent(raw: str) -> float:
     try:
-        return parse_percent(raw)
-    except PercentRangeError as err:
-        raise argparse.ArgumentTypeError(str(err)) from err
+        percent = float(raw)
     except ValueError as err:
         raise argparse.ArgumentTypeError(f"expected a number, got {raw!r}") from err
+    if not is_percent(percent):
+        raise argparse.ArgumentTypeError(
+            f"expected a percent between 0 and 100, got {percent}"
+        )
+    return percent
 
 
 def _run(args: argparse.Namespace) -> None:
