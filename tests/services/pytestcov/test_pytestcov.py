@@ -8,11 +8,8 @@ import pytest
 
 from pytools.services.pytestcov.pytestcov import (
     CoverageError,
-    Min,
     ModuleCoverage,
-    Skip,
-    Threshold,
-    _coverage_under,
+    _coverage_by_directory,
     _FileCoverage,
     _parse_report,
     _read_threshold,
@@ -25,14 +22,12 @@ type Call = tuple[list[str], dict[str, object]]
 _REPORT_FLAG: Final = "--cov-report=json:"
 
 
-def test_measure_reports_each_covgate_module(
+def test_measure_reports_each_measured_directory(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     src = tmp_path / "src"
     _write_covgate(src, "0\n")
     _write_covgate(src / "app", "90\n")
-    _write_covgate(src / "app" / "nested", "80\n")
-    _write_covgate(src / "b", "50\n")
     report = _report(
         {
             "src/main.py": {"num_statements": 4, "covered_lines": 4},
@@ -42,54 +37,58 @@ def test_measure_reports_each_covgate_module(
     )
     _fake_pytest(monkeypatch, 0, report)
     assert measure(tmp_path) == [
-        ModuleCoverage("src", src / ".covgate", Skip(), 70.0),
-        ModuleCoverage("app", src / "app" / ".covgate", Min(90.0), 50.0),
+        ModuleCoverage("src", src / ".covgate", 0.0, 100.0),
+        ModuleCoverage("app", src / "app" / ".covgate", 90.0, 66.66),
         ModuleCoverage(
             str(Path("app", "nested")),
             src / "app" / "nested" / ".covgate",
-            Min(80.0),
+            None,
             33.33,
         ),
-        ModuleCoverage("b", src / "b" / ".covgate", Min(50.0), None),
+    ]
+
+
+def test_measure_ignores_unmeasured_covgate(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    src = tmp_path / "src"
+    _write_covgate(src / "docs", "90\n")
+    _fake_pytest(monkeypatch, 0, _measured_report())
+    assert measure(tmp_path) == [
+        ModuleCoverage("src", src / ".covgate", None, 100.0),
     ]
 
 
 def test_measure_runs_pytest_with_coverage(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    _write_covgate(tmp_path / "src", "90\n")
-    calls = _fake_pytest(monkeypatch, 0, _report({}))
+    calls = _fake_pytest(monkeypatch, 0, _measured_report())
     measure(tmp_path)
     command = [sys.executable, "-m", "pytest", "--cov=src", "--cov-fail-under=0"]
     assert calls == [(command, {"cwd": tmp_path, "check": False})]
 
 
-def test_measure_fails_without_covgate_files(
+def test_measure_fails_without_measured_files(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "main.py").write_text("")
-    calls = _fake_pytest(monkeypatch, 0, _report({}))
+    _fake_pytest(monkeypatch, 0, _report({}))
     with pytest.raises(CoverageError):
         measure(tmp_path)
-    assert calls == []
 
 
-def test_measure_fails_on_bad_threshold_before_pytest(
+def test_measure_fails_on_bad_threshold(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _write_covgate(tmp_path / "src", "abc\n")
-    calls = _fake_pytest(monkeypatch, 0, _report({}))
+    _fake_pytest(monkeypatch, 0, _measured_report())
     with pytest.raises(CoverageError):
         measure(tmp_path)
-    assert calls == []
 
 
 def test_measure_fails_when_pytest_fails(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    _write_covgate(tmp_path / "src", "90\n")
-    _fake_pytest(monkeypatch, 1, _report({}))
+    _fake_pytest(monkeypatch, 1, _measured_report())
     with pytest.raises(CoverageError):
         measure(tmp_path)
 
@@ -111,38 +110,8 @@ def _fake_pytest(
     return calls
 
 
-@pytest.mark.parametrize(
-    ("content", "expected"),
-    [
-        pytest.param("93.33\n", Min(93.33), id="minimum"),
-        pytest.param("100\n", Min(100.0), id="maximum"),
-        pytest.param("0\n", Skip(), id="zero skips"),
-        pytest.param("  85 \nignored\n", Min(85.0), id="padded"),
-    ],
-)
-def test_read_threshold_parses_first_line(
-    tmp_path: Path, content: str, expected: Threshold
-) -> None:
-    assert _read_threshold(_write_covgate(tmp_path, content)) == expected
-
-
-@pytest.mark.parametrize("content", ["abc\n", "", "NaN\n", "inf\n", "-1\n", "100.01\n"])
-def test_read_threshold_fails_on_invalid_content(tmp_path: Path, content: str) -> None:
-    covgate_file = _write_covgate(tmp_path, content)
-    with pytest.raises(CoverageError):
-        _read_threshold(covgate_file)
-
-
-def _write_covgate(directory: Path, content: str) -> Path:
-    directory.mkdir(parents=True, exist_ok=True)
-    covgate_file = directory / ".covgate"
-    covgate_file.write_text(content)
-    return covgate_file
-
-
-def test_read_threshold_fails_when_file_is_missing(tmp_path: Path) -> None:
-    with pytest.raises(CoverageError):
-        _read_threshold(tmp_path / ".covgate")
+def _measured_report() -> str:
+    return _report({"src/main.py": {"num_statements": 4, "covered_lines": 4}})
 
 
 def test_parse_report_reads_line_and_branch_counts(tmp_path: Path) -> None:
@@ -199,47 +168,73 @@ def test_parse_report_fails_without_report(tmp_path: Path) -> None:
     ("files", "expected"),
     [
         pytest.param(
-            [_FileCoverage(Path("/src/lib.py"), covered=4, total=4)],
-            None,
-            id="no files",
-        ),
-        pytest.param(
-            [_FileCoverage(Path("/src/app/a.py"), covered=0, total=0)],
-            0.0,
-            id="no statements",
-        ),
-        pytest.param(
-            [_FileCoverage(Path("/src/app/a.py"), covered=2, total=3)],
-            66.66,
+            [_FileCoverage(Path("/src/a.py"), covered=2, total=3)],
+            {Path("/src"): 66.66},
             id="floor",
         ),
         pytest.param(
             [_FileCoverage(Path("/src/app/a.py"), covered=29, total=100)],
-            29.0,
+            {Path("/src/app"): 29.0},
             id="exact",
         ),
         pytest.param(
             [
-                _FileCoverage(Path("/src/app/a.py"), covered=1, total=3),
-                _FileCoverage(Path("/src/app/sub/b.py"), covered=1, total=3),
+                _FileCoverage(Path("/src/app/a.py"), covered=3, total=4),
+                _FileCoverage(Path("/src/app/b.py"), covered=0, total=4),
+                _FileCoverage(Path("/src/app/sub/c.py"), covered=1, total=3),
             ],
-            33.33,
-            id="nested",
+            {Path("/src/app"): 37.5, Path("/src/app/sub"): 33.33},
+            id="own files only",
         ),
         pytest.param(
-            [
-                _FileCoverage(Path("/src/app/a.py"), covered=3, total=4),
-                _FileCoverage(Path("/src/application/a.py"), covered=0, total=4),
-            ],
-            75.0,
-            id="sibling prefix",
+            [_FileCoverage(Path("/src/app/__init__.py"), covered=0, total=0)],
+            {},
+            id="no statements",
+        ),
+        pytest.param(
+            [_FileCoverage(Path("/tests/test_a.py"), covered=4, total=4)],
+            {},
+            id="outside src",
         ),
     ],
 )
-def test_coverage_under_sums_files_under_directory(
-    files: list[_FileCoverage], expected: float | None
+def test_coverage_by_directory_sums_own_files(
+    files: list[_FileCoverage], expected: dict[Path, float]
 ) -> None:
-    assert _coverage_under(Path("/src/app"), files) == expected
+    assert _coverage_by_directory(Path("/src"), files) == expected
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        pytest.param("93.33\n", 93.33, id="minimum"),
+        pytest.param("100\n", 100.0, id="maximum"),
+        pytest.param("0\n", 0.0, id="zero"),
+        pytest.param("  85 \nignored\n", 85.0, id="padded"),
+    ],
+)
+def test_read_threshold_parses_first_line(
+    tmp_path: Path, content: str, expected: float
+) -> None:
+    assert _read_threshold(_write_covgate(tmp_path, content)) == expected
+
+
+@pytest.mark.parametrize("content", ["abc\n", "", "NaN\n", "inf\n", "-1\n", "100.01\n"])
+def test_read_threshold_fails_on_invalid_content(tmp_path: Path, content: str) -> None:
+    covgate_file = _write_covgate(tmp_path, content)
+    with pytest.raises(CoverageError):
+        _read_threshold(covgate_file)
+
+
+def _write_covgate(directory: Path, content: str) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    covgate_file = directory / ".covgate"
+    covgate_file.write_text(content)
+    return covgate_file
+
+
+def test_read_threshold_returns_none_without_file(tmp_path: Path) -> None:
+    assert _read_threshold(tmp_path / ".covgate") is None
 
 
 def test_write_threshold_writes_minimum_line(tmp_path: Path) -> None:
