@@ -30,12 +30,7 @@ def measure(root: Path) -> list[ModuleCoverage]:
     if not coverage:
         raise CoverageError(f"no measured source files under {src}")
     return [
-        ModuleCoverage(
-            name=_display_name(src, directory),
-            covgate_file=directory / _COVGATE_FILE,
-            threshold=_read_threshold(directory / _COVGATE_FILE),
-            coverage=percent,
-        )
+        _module_coverage(src, directory, percent)
         for directory, percent in sorted(coverage.items())
     ]
 
@@ -95,6 +90,16 @@ def _percent_covered(files: list[_FileCoverage]) -> float:
     total = sum(file.total for file in files)
     hundredths = sum(file.covered for file in files) * 10000 // total
     return hundredths / 100
+
+
+def _module_coverage(src: Path, directory: Path, coverage: float) -> ModuleCoverage:
+    covgate_file = directory / _COVGATE_FILE
+    return ModuleCoverage(
+        name=_display_name(src, directory),
+        covgate_file=covgate_file,
+        threshold=_read_threshold(covgate_file),
+        coverage=coverage,
+    )
 
 
 def _display_name(src: Path, directory: Path) -> str:
