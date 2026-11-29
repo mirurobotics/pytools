@@ -1,43 +1,55 @@
-import sys
-from pathlib import Path
+from dataclasses import dataclass
 
-from pytools.services.pytestcov.pytestcov import (
-    ModuleCoverage,
-    measure,
-    write_threshold,
-)
+from pytools.services.output.output import write_line
+from pytools.services.pytestcov.pytestcov import ModuleCoverage, Skip, write_threshold
 
 
-def run_covratchet(root: Path) -> None:
-    modules = measure(root)
-    _write("\nUpdating .covgate files (ratchet up only)...\n")
+@dataclass(frozen=True)
+class _Skipped:
+    pass
+
+
+@dataclass(frozen=True)
+class _Raised:
+    minimum: float
+    actual: float
+
+
+@dataclass(frozen=True)
+class _Kept:
+    actual: float
+    minimum: float
+
+
+type _Outcome = _Skipped | _Raised | _Kept
+
+
+def run_covratchet(modules: list[ModuleCoverage]) -> None:
+    write_line("\nUpdating .covgate files (ratchet up only)...\n")
     updated = 0
     for module in modules:
-        if _is_raised(module):
-            write_threshold(module.covgate_file, _coverage_or_zero(module))
+        outcome = _outcome_of(module)
+        if isinstance(outcome, _Raised):
+            write_threshold(module.covgate_file, outcome.actual)
             updated += 1
-        _write(_outcome(module))
-    _write(f"\nDone. Updated: {updated}, Unchanged: {len(modules) - updated}")
+        write_line(_outcome_line(module.name, outcome))
+    write_line(f"\nDone. Updated: {updated}, Unchanged: {len(modules) - updated}")
 
 
-def _write(message: str) -> None:
-    sys.stdout.write(f"{message}\n")
-    sys.stdout.flush()
+def _outcome_of(module: ModuleCoverage) -> _Outcome:
+    if isinstance(module.threshold, Skip):
+        return _Skipped()
+    actual, minimum = module.coverage or 0.0, module.threshold.percent
+    if actual > minimum:
+        return _Raised(minimum, actual)
+    return _Kept(actual, minimum)
 
 
-def _outcome(module: ModuleCoverage) -> str:
-    if module.threshold is None:
-        return f"⏭️  {module.name}: skipped (threshold: 0)"
-    actual = _coverage_or_zero(module)
-    if _is_raised(module):
-        return f"⬆️  {module.name}: {module.threshold}% → {actual}%"
-    return f"─  {module.name}: {actual}% (threshold: {module.threshold}%)"
-
-
-def _is_raised(module: ModuleCoverage) -> bool:
-    threshold = module.threshold
-    return threshold is not None and _coverage_or_zero(module) > threshold
-
-
-def _coverage_or_zero(module: ModuleCoverage) -> float:
-    return 0.0 if module.coverage is None else module.coverage
+def _outcome_line(name: str, outcome: _Outcome) -> str:
+    match outcome:
+        case _Skipped():
+            return f"⏭️  {name}: skipped (threshold: 0)"
+        case _Raised(minimum, actual):
+            return f"⬆️  {name}: {minimum}% → {actual}%"
+        case _Kept(actual, minimum):
+            return f"─  {name}: {actual}% (threshold: {minimum}%)"

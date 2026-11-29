@@ -1,7 +1,6 @@
 import argparse
 
-from pytools.commands.covgate import add_covgate_command
-from pytools.commands.covratchet import add_covratchet_command
+from pytools.commands.coverage import add_coverage_commands
 from pytools.commands.lint import add_lint_command
 
 
@@ -18,6 +17,5 @@ def _new_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(required=True)
     add_lint_command(commands)
-    add_covgate_command(commands)
-    add_covratchet_command(commands)
+    add_coverage_commands(commands)
     return parser

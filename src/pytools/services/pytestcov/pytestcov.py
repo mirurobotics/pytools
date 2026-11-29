@@ -10,6 +10,19 @@ SRC_DIR: Final = "src"
 _COVGATE_FILE: Final = ".covgate"
 
 
+@dataclass(frozen=True)
+class Skip:
+    pass
+
+
+@dataclass(frozen=True)
+class Min:
+    percent: float
+
+
+type Threshold = Skip | Min
+
+
 class CoverageError(Exception):
     pass
 
@@ -18,7 +31,7 @@ class CoverageError(Exception):
 class ModuleCoverage:
     name: str
     covgate_file: Path
-    threshold: float | None
+    threshold: Threshold
     coverage: float | None
 
 
@@ -35,18 +48,20 @@ def measure(root: Path) -> list[ModuleCoverage]:
     ]
 
 
-def _read_threshold(covgate_file: Path) -> float | None:
+def _read_threshold(covgate_file: Path) -> Threshold:
     try:
         lines = covgate_file.read_text().splitlines()
     except OSError as err:
         raise CoverageError(f"could not read {covgate_file}: {err}") from err
     try:
-        threshold = float(lines[0] if lines else "")
+        minimum = float(lines[0] if lines else "")
     except ValueError as err:
         raise CoverageError(f"could not parse {covgate_file}: {err}") from err
-    if not 0 <= threshold <= 100:
+    if not 0 <= minimum <= 100:
         raise CoverageError(f"{covgate_file} must be between 0 and 100")
-    return None if threshold == 0 else threshold
+    if minimum == 0:
+        return Skip()
+    return Min(minimum)
 
 
 @dataclass(frozen=True)
@@ -57,8 +72,6 @@ class _FileCoverage:
 
 
 def _run_pytest_cov(root: Path) -> list[_FileCoverage]:
-    sys.stdout.write("Running tests with coverage instrumentation...\n\n")
-    sys.stdout.flush()
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "coverage.json"
         command = [
@@ -91,7 +104,7 @@ def _file_coverage(path: Path, summary: dict[str, int]) -> _FileCoverage:
 
 
 def _module_coverage(
-    src: Path, covgate_file: Path, threshold: float | None, files: list[_FileCoverage]
+    src: Path, covgate_file: Path, threshold: Threshold, files: list[_FileCoverage]
 ) -> ModuleCoverage:
     directory = covgate_file.parent
     return ModuleCoverage(
@@ -118,8 +131,8 @@ def _coverage_under(directory: Path, files: list[_FileCoverage]) -> float | None
     return hundredths / 100
 
 
-def write_threshold(covgate_file: Path, threshold: float) -> None:
+def write_threshold(covgate_file: Path, minimum: float) -> None:
     try:
-        covgate_file.write_text(f"{threshold}\n")
+        covgate_file.write_text(f"{minimum}\n")
     except OSError as err:
         raise CoverageError(f"could not write {covgate_file}: {err}") from err
