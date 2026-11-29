@@ -7,6 +7,7 @@ import pytest
 from pytools.services.lint.linter.analysis.analysis import (
     CheckInput,
     Diagnostic,
+    comment_groups,
     docstring,
     function_body_lines,
     functions,
@@ -90,6 +91,41 @@ def test_walk_outside_does_not_enter_stop_nodes(parse: Parse) -> None:
 
 
 @pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param("# header\nimport os\n", {}, id="module-header"),
+        pytest.param("def f():\n    # inside\n    return 1\n", {}, id="function-body"),
+        pytest.param("import os\nLIMIT = 1  # trailing\n", {}, id="trailing"),
+        pytest.param(
+            "import os\n# a\nX = 1  # t\n# b\nY = 2\n",
+            {3: [2], 5: [4]},
+            id="split-by-trailing",
+        ),
+        pytest.param(
+            "import os\n# first\n# second\nLIMIT = 1\n",
+            {4: [2, 3]},
+            id="multi-line",
+        ),
+        pytest.param(
+            "import os\n# note\n@cache\ndef f():\n    pass\n",
+            {3: [2]},
+            id="above-decorator",
+        ),
+        pytest.param(
+            "class A:\n    # note\n    LIMIT = 1\n",
+            {3: [2]},
+            id="class-body",
+        ),
+        pytest.param("import os\n# last\n", {3: [2]}, id="end-of-file"),
+    ],
+)
+def test_comment_groups(
+    parse: Parse, source: str, expected: dict[int, list[int]]
+) -> None:
+    assert comment_groups(parse(source)) == expected
+
+
+@pytest.mark.parametrize(
     ("number", "expected"),
     [
         pytest.param(1, True, id="code"),
@@ -135,6 +171,18 @@ def test_module_header_end(parse: Parse, source: str, expected: int) -> None:
 
 
 @pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        pytest.param([], [], id="empty"),
+        pytest.param([3], [[3]], id="one-line"),
+        pytest.param([1, 2, 4, 6, 7], [[1, 2], [4], [6, 7]], id="gaps"),
+    ],
+)
+def test_line_groups(lines: list[int], expected: list[list[int]]) -> None:
+    assert line_groups(lines) == expected
+
+
+@pytest.mark.parametrize(
     ("source", "expected"),
     [
         pytest.param('"""Doc."""\nLIMIT = 1\n', "Doc.", id="module"),
@@ -163,15 +211,3 @@ def test_docstring_of_definition(parse: Parse, source: str) -> None:
     doc = docstring(owner)
     assert doc is not None
     assert doc.value == "Doc."
-
-
-@pytest.mark.parametrize(
-    ("lines", "expected"),
-    [
-        pytest.param([], [], id="empty"),
-        pytest.param([3], [[3]], id="one-line"),
-        pytest.param([1, 2, 4, 6, 7], [[1, 2], [4], [6, 7]], id="gaps"),
-    ],
-)
-def test_line_groups(lines: list[int], expected: list[list[int]]) -> None:
-    assert line_groups(lines) == expected
