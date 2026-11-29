@@ -6,9 +6,9 @@ from pytools.services.pytestcov.pytestcov import ModuleCoverage
 
 @dataclass(frozen=True)
 class CovgateOptions:
-    default_threshold: float
-    tightness: bool
-    tightness_tolerance: float
+    default_threshold: float = 80.0
+    tightness: bool = True
+    tightness_tolerance: float = 0.5
 
 
 @dataclass(frozen=True)

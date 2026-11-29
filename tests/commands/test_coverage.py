@@ -33,10 +33,7 @@ def test_covgate_handler_passes_default_options(
 ) -> None:
     args = _parse(["covgate"])
     args.handler(args)
-    opts = CovgateOptions(
-        default_threshold=80.0, tightness=True, tightness_tolerance=0.5
-    )
-    assert service_calls == [("covgate", _measured(), opts)]
+    assert service_calls == [("covgate", _measured(), CovgateOptions())]
 
 
 def test_covgate_handler_passes_flag_options(

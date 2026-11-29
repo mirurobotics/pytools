@@ -44,19 +44,19 @@ def _bind_covgate_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--default-threshold",
         type=_parse_percent,
-        default=80.0,
+        default=CovgateOptions.default_threshold,
         help="minimum coverage percent for a module without a .covgate file",
     )
     parser.add_argument(
         "--tightness",
         action=argparse.BooleanOptionalAction,
-        default=True,
+        default=CovgateOptions.tightness,
         help="fail when a .covgate minimum lags coverage by more than the tolerance",
     )
     parser.add_argument(
         "--tightness-tolerance",
         type=_parse_percent,
-        default=0.5,
+        default=CovgateOptions.tightness_tolerance,
         help="max gap in percentage points between coverage and a .covgate minimum",
     )
 
@@ -83,13 +83,16 @@ def _run(args: argparse.Namespace) -> None:
 
 
 def _check_gate(args: argparse.Namespace, modules: list[ModuleCoverage]) -> None:
-    opts = CovgateOptions(
+    if not run_covgate(modules, _covgate_options(args)):
+        raise SystemExit(1)
+
+
+def _covgate_options(args: argparse.Namespace) -> CovgateOptions:
+    return CovgateOptions(
         default_threshold=args.default_threshold,
         tightness=args.tightness,
         tightness_tolerance=args.tightness_tolerance,
     )
-    if not run_covgate(modules, opts):
-        raise SystemExit(1)
 
 
 def _ratchet(_args: argparse.Namespace, modules: list[ModuleCoverage]) -> None:
