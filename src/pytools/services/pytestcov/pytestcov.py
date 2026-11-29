@@ -109,7 +109,7 @@ def _display_name(src: Path, directory: Path) -> str:
 
 def _read_threshold(covgate_file: Path) -> float | None:
     try:
-        lines = covgate_file.read_text().splitlines()
+        lines = covgate_file.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
         return None
     except (OSError, UnicodeDecodeError) as err:
