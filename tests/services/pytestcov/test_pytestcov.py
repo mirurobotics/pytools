@@ -244,6 +244,13 @@ def test_read_threshold_fails_when_unreadable(tmp_path: Path) -> None:
         _read_threshold(covgate_file)
 
 
+def test_read_threshold_fails_on_undecodable_content(tmp_path: Path) -> None:
+    covgate_file = tmp_path / ".covgate"
+    covgate_file.write_bytes(b"\xff\n")
+    with pytest.raises(CoverageError):
+        _read_threshold(covgate_file)
+
+
 def test_write_threshold_writes_minimum_line(tmp_path: Path) -> None:
     covgate_file = tmp_path / ".covgate"
     write_threshold(covgate_file, 95.5)

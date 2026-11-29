@@ -112,7 +112,7 @@ def _read_threshold(covgate_file: Path) -> float | None:
         lines = covgate_file.read_text().splitlines()
     except FileNotFoundError:
         return None
-    except OSError as err:
+    except (OSError, UnicodeDecodeError) as err:
         raise CoverageError(f"could not read {covgate_file}: {err}") from err
     try:
         minimum = float(lines[0] if lines else "")
