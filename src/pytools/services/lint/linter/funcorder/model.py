@@ -9,6 +9,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     Function,
     Rule,
 )
+from pytools.services.lint.linter.analysis.names import is_public_name
 from pytools.services.lint.linter.analysis.nolint import has_def_nolint
 from pytools.services.lint.linter.funcorder import graph
 from pytools.services.lint.linter.funcorder.classes import Classes, find_classes
@@ -119,8 +120,7 @@ def _is_exempt(
 def _kind(stmt: Function | ast.ClassDef) -> DeclKind:
     if isinstance(stmt, ast.ClassDef):
         return DeclKind.CLASS
-    is_dunder = stmt.name.startswith("__") and stmt.name.endswith("__")
-    if is_dunder or not stmt.name.startswith("_"):
+    if is_public_name(stmt.name):
         return DeclKind.PUBLIC
     return DeclKind.PRIVATE
 

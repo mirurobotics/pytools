@@ -12,6 +12,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     functions,
 )
 from pytools.services.lint.linter.analysis.comments import is_directive
+from pytools.services.lint.linter.analysis.names import is_public_name
 from pytools.services.lint.linter.analysis.nolint import has_nolint_on_lines
 
 _MESSAGE: Final = (
@@ -40,7 +41,7 @@ def check(file: CheckInput) -> list[Diagnostic]:
 def _private_decls(body: list[ast.stmt], *, public: bool) -> Iterator[ast.stmt]:
     for stmt in body:
         names = _declared_names(stmt)
-        is_public = public and any(_is_public_name(name) for name in names)
+        is_public = public and any(is_public_name(name) for name in names)
         if names and not is_public:
             yield stmt
         if isinstance(stmt, ast.ClassDef):
@@ -61,11 +62,6 @@ def _declared_names(stmt: ast.stmt) -> list[str]:
     nodes = [node for target in targets for node in ast.walk(target)]
     names = [node for node in nodes if isinstance(node, ast.Name)]
     return [name.id for name in names if isinstance(name.ctx, ast.Store)]
-
-
-def _is_public_name(name: str) -> bool:
-    is_dunder = name.startswith("__") and name.endswith("__")
-    return is_dunder or not name.startswith("_")
 
 
 def _nested_owners(tree: ast.Module) -> list[Function | ast.ClassDef]:

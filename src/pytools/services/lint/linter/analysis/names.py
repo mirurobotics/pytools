@@ -183,3 +183,9 @@ def _scope_key(name: DeclaredName, declared: set[str]) -> ast.AST | str | None:
     if isinstance(name.node, _TYPE_PARAMS):
         return name.node
     return None if name.text in declared else name.text
+
+
+def is_public_name(name: str) -> bool:
+    """Return whether name is public, counting dunders as public."""
+    is_dunder = name.startswith("__") and name.endswith("__")
+    return is_dunder or not name.startswith("_")
