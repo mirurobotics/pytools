@@ -14,13 +14,13 @@ jobs:
 
   lint:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/python-lint.yml@a51971a62b2e6124f1ca921d77beb93367a8145e
+    uses: mirurobotics/workflows/.github/workflows/python-lint.yml@beb5ef5834973bc64eea8748e499a9f189523106
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
 
   test:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/python-test.yml@a51971a62b2e6124f1ca921d77beb93367a8145e
+    uses: mirurobotics/workflows/.github/workflows/python-test.yml@beb5ef5834973bc64eea8748e499a9f189523106
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
 
