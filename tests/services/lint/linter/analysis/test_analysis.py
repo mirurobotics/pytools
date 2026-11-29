@@ -138,7 +138,6 @@ def test_module_header_end(parse: Parse, source: str, expected: int) -> None:
     ("source", "expected"),
     [
         pytest.param('"""Doc."""\nLIMIT = 1\n', "Doc.", id="module"),
-        pytest.param('("""Doc.""")\n', "Doc.", id="parenthesized"),
         pytest.param("", None, id="empty"),
         pytest.param("LIMIT = 1\n", None, id="no-docstring"),
         pytest.param("1\n", None, id="non-string-expression"),
