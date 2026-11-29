@@ -97,6 +97,11 @@ def test_walk_outside_does_not_enter_stop_nodes(parse: Parse) -> None:
         pytest.param("def f():\n    # inside\n    return 1\n", {}, id="function-body"),
         pytest.param("import os\nLIMIT = 1  # trailing\n", {}, id="trailing"),
         pytest.param(
+            "import os\n# a\nX = 1  # t\n# b\nY = 2\n",
+            {3: [2], 5: [4]},
+            id="split-by-trailing",
+        ),
+        pytest.param(
             "import os\n# first\n# second\nLIMIT = 1\n",
             {4: [2, 3]},
             id="multi-line",
@@ -105,6 +110,11 @@ def test_walk_outside_does_not_enter_stop_nodes(parse: Parse) -> None:
             "import os\n# note\n@cache\ndef f():\n    pass\n",
             {3: [2]},
             id="above-decorator",
+        ),
+        pytest.param(
+            "class A:\n    # note\n    LIMIT = 1\n",
+            {3: [2]},
+            id="class-body",
         ),
         pytest.param("import os\n# last\n", {3: [2]}, id="end-of-file"),
     ],
