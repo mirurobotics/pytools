@@ -84,3 +84,16 @@ def test_declared_names_gives_lines(
 ) -> None:
     declared = names.declared_names(parse(source))
     assert [(name.line, name.last_line) for name in declared] == [(line, last_line)]
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        pytest.param("name", True, id="plain"),
+        pytest.param("__init__", True, id="dunder"),
+        pytest.param("_name", False, id="leading-underscore"),
+        pytest.param("__name", False, id="leading-double-underscore"),
+    ],
+)
+def test_is_public_name(name: str, expected: bool) -> None:
+    assert names.is_public_name(name) is expected
