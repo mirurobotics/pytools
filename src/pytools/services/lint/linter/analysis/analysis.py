@@ -65,6 +65,15 @@ class CheckInput:
     comments: dict[int, Comment]
 
 
+def comment_groups(file: CheckInput) -> dict[int, list[int]]:
+    """Map each line to the comment group above it, outside functions and the header."""
+    header = set(range(1, module_header_end(file) + 1))
+    skipped = header | function_body_lines(file)
+    outside = [number for number in sorted(file.comments) if number not in skipped]
+    own_line = [number for number in outside if not is_code_line(file, number)]
+    return {group[-1] + 1: group for group in line_groups(own_line)}
+
+
 def function_body_lines(file: CheckInput) -> set[int]:
     """Return the lines in any function's body, trailing indented comments included."""
     bodies = [_body_lines(file, func) for func in functions(file.tree)]
