@@ -55,12 +55,36 @@ def test_run_covgate_defaults_minimum_without_covgate(
     assert f"app: {coverage}% (requires 80.0%)" in out
 
 
+@pytest.mark.parametrize(
+    ("coverage", "passed"),
+    [
+        pytest.param(70.0, True, id="at default"),
+        pytest.param(69.99, False, id="below default"),
+    ],
+)
+def test_run_covgate_applies_custom_default(
+    capsys: pytest.CaptureFixture[str], coverage: float, passed: bool
+) -> None:
+    opts = CovgateOptions(default_threshold=70.0)
+    result, out = _check([_module(None, coverage)], opts, capsys)
+    assert result is passed
+    assert f"app: {coverage}% (requires 70.0%)" in out
+
+
 def test_run_covgate_passes_module_at_zero_minimum(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     passed, out = _check([_module(0.0, 0.0)], CovgateOptions(), capsys)
     assert passed
     assert "✅ app: 0.0% (requires 0.0%)" in out
+
+
+def test_run_covgate_fails_loose_zero_minimum(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    passed, out = _check([_module(0.0, 50.0)], CovgateOptions(), capsys)
+    assert not passed
+    assert "❌ app: 50.0% (requires 0.0%; loose:" in out
 
 
 def test_run_covgate_fails_module_with_loose_minimum(

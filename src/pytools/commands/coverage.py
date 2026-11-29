@@ -13,7 +13,9 @@ _COVGATE_DESCRIPTION: Final = (
     "Run the test suite once with coverage and fail if any module is below its "
     "minimum. A module is a directory under src with measured .py files, and its "
     "coverage counts only the files directly in it. Its minimum is the first line "
-    "of its .covgate file, or --default-threshold without one."
+    "of its .covgate file, or --default-threshold without one. Unless "
+    "--no-tightness is set, it also fails when a .covgate minimum lags coverage "
+    "by more than --tightness-tolerance."
 )
 _COVRATCHET_DESCRIPTION: Final = (
     "Run the test suite once with coverage and raise each module's .covgate "

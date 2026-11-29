@@ -69,7 +69,9 @@ def test_covgate_accepts_percent_bounds(raw: str) -> None:
         pytest.param("--default-threshold", "-1", id="below 0"),
         pytest.param("--default-threshold", "100.01", id="above 100"),
         pytest.param("--default-threshold", "nan", id="nan"),
-        pytest.param("--tightness-tolerance", "abc", id="tolerance"),
+        pytest.param("--tightness-tolerance", "abc", id="tolerance not a number"),
+        pytest.param("--tightness-tolerance", "-1", id="tolerance below 0"),
+        pytest.param("--tightness-tolerance", "100.01", id="tolerance above 100"),
     ],
 )
 def test_covgate_rejects_invalid_percent(flag: str, raw: str) -> None:
