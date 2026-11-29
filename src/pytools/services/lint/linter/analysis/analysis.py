@@ -65,6 +65,14 @@ class CheckInput:
     comments: dict[int, Comment]
 
 
+def comment_groups(file: CheckInput) -> dict[int, list[int]]:
+    """Map each line to the comment group above it, outside functions and the header."""
+    skipped = function_body_lines(file) | set(range(1, module_header_end(file) + 1))
+    outside = [number for number in sorted(file.comments) if number not in skipped]
+    own_line = [number for number in outside if not is_code_line(file, number)]
+    return {group[-1] + 1: group for group in line_groups(own_line)}
+
+
 def function_body_lines(file: CheckInput) -> set[int]:
     """Return the lines in any function's body, trailing indented comments included."""
     bodies = [_body_lines(file, func) for func in functions(file.tree)]
@@ -118,11 +126,6 @@ def functions(tree: ast.Module) -> list[Function]:
     return sorted(found, key=lambda func: func.lineno)
 
 
-def is_test_func(func: Function) -> bool:
-    """Report whether func is a test: a def named test_*."""
-    return func.name.startswith("test_")
-
-
 def module_header_end(file: CheckInput) -> int:
     """Return the first statement's line, or the last line of a module without one."""
     body = file.tree.body
@@ -136,14 +139,6 @@ def start_line(node: ast.stmt) -> int:
     return node.lineno
 
 
-def elif_branch(stmt: ast.If) -> ast.If | None:
-    """Return the if an elif after stmt parses to, or None if stmt has none."""
-    branch = stmt.orelse[0] if stmt.orelse else None
-    if isinstance(branch, ast.If) and branch.col_offset == stmt.col_offset:
-        return branch
-    return None
-
-
 def line_groups(lines: list[int]) -> list[list[int]]:
     """Split sorted line numbers into groups of consecutive lines."""
     groups: list[list[int]] = []
@@ -153,3 +148,25 @@ def line_groups(lines: list[int]) -> list[list[int]]:
         else:
             groups.append([number])
     return groups
+
+
+def is_test_func(func: Function) -> bool:
+    """Report whether func is a test: a def named test_*."""
+    return func.name.startswith("test_")
+
+
+def docstring(owner: ast.Module | Function | ast.ClassDef) -> ast.Constant | None:
+    """Return the string node of owner's docstring, or None if it has none."""
+    first = owner.body[0] if owner.body else None
+    value = first.value if isinstance(first, ast.Expr) else None
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return value
+    return None
+
+
+def elif_branch(stmt: ast.If) -> ast.If | None:
+    """Return the if an elif after stmt parses to, or None if stmt has none."""
+    branch = stmt.orelse[0] if stmt.orelse else None
+    if isinstance(branch, ast.If) and branch.col_offset == stmt.col_offset:
+        return branch
+    return None

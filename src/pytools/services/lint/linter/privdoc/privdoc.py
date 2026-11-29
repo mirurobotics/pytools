@@ -7,10 +7,9 @@ from pytools.services.lint.linter.analysis.analysis import (
     Diagnostic,
     Function,
     Rule,
-    function_body_lines,
+    comment_groups,
+    docstring,
     functions,
-    is_code_line,
-    module_header_end,
 )
 from pytools.services.lint.linter.analysis.comments import is_directive
 from pytools.services.lint.linter.analysis.nolint import has_nolint_on_lines
@@ -31,9 +30,8 @@ def check(file: CheckInput) -> list[Diagnostic]:
     ]
     owners += _nested_owners(file.tree)
     docs = [_docstring_line(file, owner) for owner in owners]
-    header = set(range(1, module_header_end(file) + 1))
-    skipped = header | function_body_lines(file)
-    attached = [_comment_groups(file, stmt, skipped) for stmt in private]
+    above = comment_groups(file)
+    attached = [_attached_groups(file, stmt, above) for stmt in private]
     prose = [_prose_line(file, group) for groups in attached for group in groups]
     lines = sorted({line for line in docs + prose if line is not None})
     return [Diagnostic(file.path, line, _MESSAGE) for line in lines]
@@ -81,18 +79,17 @@ def _nested_owners(tree: ast.Module) -> list[Function | ast.ClassDef]:
 
 
 def _docstring_line(file: CheckInput, owner: Function | ast.ClassDef) -> int | None:
-    first = owner.body[0]
-    if not isinstance(first, ast.Expr) or ast.get_docstring(owner) is None:
+    doc = docstring(owner)
+    if doc is None:
         return None
-    string = first.value
-    end = string.end_lineno or string.lineno
-    if has_nolint_on_lines(file.comments, Rule.PRIVDOC, string.lineno, end):
+    end = doc.end_lineno or doc.lineno
+    if has_nolint_on_lines(file.comments, Rule.PRIVDOC, doc.lineno, end):
         return None
-    return string.lineno
+    return doc.lineno
 
 
-def _comment_groups(
-    file: CheckInput, stmt: ast.stmt, skipped: set[int]
+def _attached_groups(
+    file: CheckInput, stmt: ast.stmt, groups: dict[int, list[int]]
 ) -> list[list[int]]:
     decorators = (
         stmt.decorator_list
@@ -100,20 +97,9 @@ def _comment_groups(
         else []
     )
     anchors = [dec.lineno for dec in decorators] + [stmt.lineno]
-    above = [_group_above(file, anchor, skipped) for anchor in anchors]
+    above = [groups.get(anchor, []) for anchor in anchors]
     trailing = [[anchor] for anchor in anchors if anchor in file.comments]
     return above + trailing
-
-
-def _group_above(file: CheckInput, anchor: int, skipped: set[int]) -> list[int]:
-    group: list[int] = []
-    line = anchor - 1
-    while line in file.comments and line not in skipped:
-        if is_code_line(file, line):
-            break
-        group.insert(0, line)
-        line -= 1
-    return group
 
 
 def _prose_line(file: CheckInput, group: list[int]) -> int | None:
