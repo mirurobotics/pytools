@@ -118,9 +118,13 @@ def _read_threshold(covgate_file: Path) -> float | None:
         minimum = float(lines[0] if lines else "")
     except ValueError as err:
         raise CoverageError(f"could not parse {covgate_file}: {err}") from err
-    if not 0 <= minimum <= 100:
+    if not is_percent(minimum):
         raise CoverageError(f"{covgate_file} must be between 0 and 100")
     return minimum
+
+
+def is_percent(value: float) -> bool:
+    return 0 <= value <= 100
 
 
 def write_threshold(covgate_file: Path, minimum: float) -> None:

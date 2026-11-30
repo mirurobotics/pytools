@@ -7,7 +7,12 @@ from typing import Final
 from pytools.services.covgate.covgate import CovgateOptions, run_covgate
 from pytools.services.covratchet.covratchet import run_covratchet
 from pytools.services.output.output import write_line
-from pytools.services.pytestcov.pytestcov import CoverageError, ModuleCoverage, measure
+from pytools.services.pytestcov.pytestcov import (
+    CoverageError,
+    ModuleCoverage,
+    is_percent,
+    measure,
+)
 
 _COVGATE_DESCRIPTION: Final = (
     "Run the test suite once with coverage and fail if any module is below its "
@@ -68,7 +73,7 @@ def _parse_percent(raw: str) -> float:
         percent = float(raw)
     except ValueError as err:
         raise argparse.ArgumentTypeError(f"expected a number, got {raw!r}") from err
-    if not 0 <= percent <= 100:
+    if not is_percent(percent):
         raise argparse.ArgumentTypeError(
             f"expected a percent between 0 and 100, got {percent}"
         )
