@@ -14,18 +14,18 @@ jobs:
 
   lint:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/python-lint.yml@beb5ef5834973bc64eea8748e499a9f189523106
+    uses: mirurobotics/workflows/.github/workflows/python-lint.yml@244970a6cedb05878bcf72601d458443361ac0c1
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
 
   test:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/python-test.yml@d2a32d0bf06786625d8f75eabcf2267996bf5f14
+    uses: mirurobotics/workflows/.github/workflows/python-test.yml@244970a6cedb05878bcf72601d458443361ac0c1
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
 
   surface-lint:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/surface-lint.yml@5982a0845b16e4d1807a21f40d9dced0f12ee187
+    uses: mirurobotics/workflows/.github/workflows/surface-lint.yml@244970a6cedb05878bcf72601d458443361ac0c1
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
