@@ -29,6 +29,7 @@ class Rule(StrEnum):
     DOCLEN = "doclen"
     DOCRESTATE = "docrestate"
     PRIVDOC = "privdoc"
+    GENERICNAME = "genericname"
 
 
 @dataclass(frozen=True)
