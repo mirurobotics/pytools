@@ -15,7 +15,6 @@ _GENERIC_NAMES: Final = frozenset(
 
 
 def check(file: CheckInput) -> list[Diagnostic]:
-    """Report each folder or module in the file's path that has a generic name."""
     path = Path(file.path)
     names = [*path.parent.parts, path.stem]
     generic = [name for name in names if name.lstrip("_") in _GENERIC_NAMES]
