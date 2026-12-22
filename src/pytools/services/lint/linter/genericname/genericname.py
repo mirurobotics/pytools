@@ -20,8 +20,7 @@ def check(file: CheckInput) -> list[Diagnostic]:
     generic = [name for name in names if name.lstrip("_") in _GENERIC_NAMES]
     if has_nolint_on_lines(file.comments, Rule.GENERICNAME, 1, module_header_end(file)):
         return []
-    return [Diagnostic(file.path, 1, _message(name)) for name in generic]
-
-
-def _message(name: str) -> str:
-    return f'name "{name}" is generic; name it for what it holds'
+    return [
+        Diagnostic(file.path, 1, f'name "{name}" is generic; name it for what it holds')
+        for name in generic
+    ]
