@@ -15,14 +15,14 @@ _GENERIC_NAMES: Final = frozenset(
 
 
 def check(file: CheckInput) -> list[Diagnostic]:
-    """Report the file if its package or module name says nothing about its contents."""
+    """Report each folder or module in the file's path that has a generic name."""
     path = Path(file.path)
-    is_package = path.name == "__init__.py"
-    name = path.parent.resolve().name if is_package else path.stem
-    if name.lstrip("_") not in _GENERIC_NAMES:
-        return []
+    names = [*path.parent.parts, path.stem]
+    generic = [name for name in names if name.lstrip("_") in _GENERIC_NAMES]
     if has_nolint_on_lines(file.comments, Rule.GENERICNAME, 1, module_header_end(file)):
         return []
-    kind = "package" if is_package else "module"
-    message = f'{kind} name "{name}" is generic; name it after what it holds'
-    return [Diagnostic(file.path, 1, message)]
+    return [Diagnostic(file.path, 1, _message(name)) for name in generic]
+
+
+def _message(name: str) -> str:
+    return f'name "{name}" is generic; name it for what it holds'
