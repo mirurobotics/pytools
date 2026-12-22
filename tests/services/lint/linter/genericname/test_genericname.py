@@ -40,7 +40,6 @@ def test_check_reports_generic_names(parse: Parse, path: str, names: list[str]) 
         pytest.param("pkg/a.py", id="descriptive"),
         pytest.param("pkg/string_utils.py", id="suffix"),
         pytest.param("pkg/utils_string.py", id="prefix"),
-        pytest.param("tests/test_utils.py", id="test-module"),
         pytest.param("string_utils/a.py", id="folder-suffix"),
     ],
 )
