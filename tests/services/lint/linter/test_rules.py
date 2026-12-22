@@ -123,3 +123,25 @@ def test_run_checks_passes_the_package_doc_limit(parse: Parse) -> None:
     config = Config(max_doc_lines=3, max_package_doc_lines=1, exclude=exclude)
     diag = Diagnostic("pkg/__init__.py", 1, "docstring is 2 lines (limit 1)")
     assert run_checks(file, config) == [diag]
+
+
+@pytest.mark.parametrize(
+    ("exclude", "expected"),
+    [
+        pytest.param(
+            frozenset(),
+            [
+                Diagnostic(
+                    "utils.py", 1, 'name "utils" is generic; name it for what it holds'
+                )
+            ],
+            id="none",
+        ),
+        pytest.param(frozenset({Rule.GENERICNAME}), [], id=Rule.GENERICNAME),
+    ],
+)
+def test_run_checks_reports_generic_names(
+    parse: Parse, exclude: frozenset[Rule], expected: list[Diagnostic]
+) -> None:
+    file = dataclasses.replace(parse(""), path="utils.py")
+    assert run_checks(file, Config(exclude=exclude)) == expected
