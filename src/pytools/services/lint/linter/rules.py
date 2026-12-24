@@ -15,6 +15,7 @@ from pytools.services.lint.linter.mutableglobal import mutableglobal
 from pytools.services.lint.linter.namelen import namelen
 from pytools.services.lint.linter.nestdepth import nestdepth
 from pytools.services.lint.linter.privdoc import privdoc
+from pytools.services.lint.linter.retvals import retvals
 from pytools.services.lint.linter.straycomment import straycomment
 from pytools.services.lint.linter.varname import varname
 
@@ -61,4 +62,5 @@ def _rule_checkers(
         Rule.DOCRESTATE: docrestate.check,
         Rule.PRIVDOC: privdoc.check,
         Rule.GENERICNAME: genericname.check,
+        Rule.RETVALS: retvals.check,
     }
