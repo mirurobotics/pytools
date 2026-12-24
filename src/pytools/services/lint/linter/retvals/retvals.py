@@ -38,7 +38,7 @@ def _is_multi_value(annotation: ast.expr | None) -> bool:
 def _parse_quoted(text: str) -> ast.expr | None:
     try:
         return ast.parse(f"({text})", mode="eval").body
-    except SyntaxError:
+    except (SyntaxError, UnicodeEncodeError, RecursionError, MemoryError):
         return None
 
 

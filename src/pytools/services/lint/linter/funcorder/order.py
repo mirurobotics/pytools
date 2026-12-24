@@ -40,17 +40,16 @@ def _arrange(
     trees: list[list[int]] = []
     below: set[int] = set()
     while left:
-        callee = _next_callee(model, left, stack, done, waits)
-        is_below = callee is not None
-        key = _next_root(model, left, done, waits) if callee is None else callee
+        key = _next_callee(model, left, stack, done, waits)
+        if key is None:
+            key = _next_root(model, left, done, waits)
+            trees.append([])
+        else:
+            below.update(units[key])
         del left[key]
         stack.append(key)
         done.update(units[key])
-        if is_below:
-            below.update(units[key])
-            trees[-1].extend(units[key])
-        else:
-            trees.append(list(units[key]))
+        trees[-1].extend(units[key])
     below |= tuck(model, trees, waits)
     return Arrangement([idx for tree in trees for idx in tree], below)
 

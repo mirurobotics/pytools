@@ -32,6 +32,8 @@ def f(
         pytest.param("'tuple[int, str]'", id="quoted"),
         pytest.param("'tuple[int, str] | None'", id="quoted-union"),
         pytest.param("'tuple[int, str]' | None", id="quoted-in-union"),
+        pytest.param("'''tuple[int, str]\n| None'''", id="quoted-multiline"),
+        pytest.param("tuple[int, *Ts]", id="unpacked"),
     ],
 )
 def test_check_reports_several_values(parse: Parse, annotation: str) -> None:
@@ -57,6 +59,7 @@ def test_check_reports_nested_functions_in_line_order(parse: Parse) -> None:
         pytest.param("def f() -> dict[int, str]: ...\n", id="dict"),
         pytest.param("def f() -> 'int': ...\n", id="quoted"),
         pytest.param("def f() -> 'tuple[int, str': ...\n", id="quoted-unparsable"),
+        pytest.param(r"def f() -> '\ud800': ...", id="quoted-surrogate"),
         pytest.param("def f(a: tuple[int, str]) -> int: ...\n", id="parameter"),
     ],
 )
