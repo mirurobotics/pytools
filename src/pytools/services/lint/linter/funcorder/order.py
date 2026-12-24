@@ -40,8 +40,9 @@ def _arrange(
     trees: list[list[int]] = []
     below: set[int] = set()
     while left:
-        key = _pick(model, left, stack, done, waits)
-        is_below = bool(stack)
+        callee = _next_callee(model, left, stack, done, waits)
+        is_below = callee is not None
+        key = _next_root(model, left, done, waits) if callee is None else callee
         del left[key]
         stack.append(key)
         done.update(units[key])
@@ -94,13 +95,13 @@ def _placed(model: Model, needs: set[int]) -> set[int]:
     return {uses[need].at if need in uses else need for need in needs}
 
 
-def _pick(
+def _next_callee(
     model: Model,
     left: dict[int, None],
     stack: list[int],
     done: set[int],
     waits: dict[int, set[int]],
-) -> int:
+) -> int | None:
     while stack:
         calls = model.calls.get(stack[-1], [])
         found = [
@@ -109,6 +110,12 @@ def _pick(
         if found:
             return found[0]
         stack.pop()
+    return None
+
+
+def _next_root(
+    model: Model, left: dict[int, None], done: set[int], waits: dict[int, set[int]]
+) -> int:
     ready = (key for key in left if _is_ready(model, key, done, waits))
     return next(ready, next(iter(left)))
 
