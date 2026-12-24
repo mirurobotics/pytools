@@ -3,7 +3,7 @@ import ast
 from pytools.services.lint.linter.analysis.analysis import CheckInput, Diagnostic
 from pytools.services.lint.linter.funcorder.decl import Decl
 from pytools.services.lint.linter.funcorder.model import Model, build, must_precede
-from pytools.services.lint.linter.funcorder.order import arrange
+from pytools.services.lint.linter.funcorder.order import Arrangement, arrange
 from pytools.services.lint.linter.funcorder.plain import plain_violations
 
 
@@ -22,11 +22,11 @@ def _check_scope(
     file: CheckInput, scope: ast.Module | ast.ClassDef
 ) -> list[Diagnostic]:
     model = build(file, scope)
-    order, below = arrange(model)
+    arranged = arrange(model)
     diags = [
         Diagnostic(file.path, decl.stmt.lineno, message)
         for decl in model.decls.values()
-        for message in _violations(model, decl, order, below)
+        for message in _violations(model, decl, arranged)
     ]
     diags.extend(
         Diagnostic(file.path, model.decls[cls].stmt.lineno, message)
@@ -35,16 +35,14 @@ def _check_scope(
     return diags
 
 
-def _violations(
-    model: Model, decl: Decl, order: list[int], below: set[int]
-) -> list[str]:
+def _violations(model: Model, decl: Decl, arranged: Arrangement) -> list[str]:
     if decl.exempt:
         return []
     found = [_stepdown(model, decl), _rank_order(model, decl)]
     messages = [message for message in found if message is not None]
-    if messages or decl.idx not in below:
+    if messages or decl.idx not in arranged.below:
         return messages
-    return _directly_below(model, decl, order)
+    return _directly_below(model, decl, arranged.order)
 
 
 def _stepdown(model: Model, decl: Decl) -> str | None:

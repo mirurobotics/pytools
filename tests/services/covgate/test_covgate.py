@@ -10,7 +10,8 @@ from pytools.services.pytestcov.pytestcov import ModuleCoverage
 def test_run_covgate_passes_module_above_its_minimum(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    passed, out = _check([_module(90.0, 90.4)], CovgateOptions(), capsys)
+    passed = run_covgate([_module(90.0, 90.4)], CovgateOptions())
+    out = capsys.readouterr().out
     assert passed
     assert "Checking per-module coverage (default minimum: 80.0%)" in out
     assert "✅ app: 90.4% (requires 90.0%)" in out
@@ -20,7 +21,8 @@ def test_run_covgate_passes_module_above_its_minimum(
 def test_run_covgate_passes_module_at_its_minimum(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    passed, out = _check([_module(90.0, 90.0)], CovgateOptions(), capsys)
+    passed = run_covgate([_module(90.0, 90.0)], CovgateOptions())
+    out = capsys.readouterr().out
     assert passed
     assert "✅ app: 90.0% (requires 90.0%)" in out
 
@@ -32,7 +34,8 @@ def test_run_covgate_fails_when_any_module_is_below(
         _module(90.0, 89.99),
         dataclasses.replace(_module(90.0, 90.0), name="parser"),
     ]
-    passed, out = _check(modules, CovgateOptions(), capsys)
+    passed = run_covgate(modules, CovgateOptions())
+    out = capsys.readouterr().out
     assert not passed
     assert "❌ app: 89.99% (requires 90.0%)" in out
     assert "✅ parser: 90.0% (requires 90.0%)" in out
@@ -50,7 +53,8 @@ def test_run_covgate_fails_when_any_module_is_below(
 def test_run_covgate_defaults_minimum_without_covgate(
     capsys: pytest.CaptureFixture[str], coverage: float, passed: bool
 ) -> None:
-    result, out = _check([_module(None, coverage)], CovgateOptions(), capsys)
+    result = run_covgate([_module(None, coverage)], CovgateOptions())
+    out = capsys.readouterr().out
     assert result is passed
     assert f"app: {coverage}% (requires 80.0%)" in out
 
@@ -66,7 +70,8 @@ def test_run_covgate_applies_custom_default(
     capsys: pytest.CaptureFixture[str], coverage: float, passed: bool
 ) -> None:
     opts = CovgateOptions(default_threshold=70.0)
-    result, out = _check([_module(None, coverage)], opts, capsys)
+    result = run_covgate([_module(None, coverage)], opts)
+    out = capsys.readouterr().out
     assert result is passed
     assert f"app: {coverage}% (requires 70.0%)" in out
 
@@ -74,7 +79,8 @@ def test_run_covgate_applies_custom_default(
 def test_run_covgate_passes_module_at_zero_minimum(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    passed, out = _check([_module(0.0, 0.0)], CovgateOptions(), capsys)
+    passed = run_covgate([_module(0.0, 0.0)], CovgateOptions())
+    out = capsys.readouterr().out
     assert passed
     assert "✅ app: 0.0% (requires 0.0%)" in out
 
@@ -82,7 +88,8 @@ def test_run_covgate_passes_module_at_zero_minimum(
 def test_run_covgate_fails_loose_zero_minimum(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    passed, out = _check([_module(0.0, 50.0)], CovgateOptions(), capsys)
+    passed = run_covgate([_module(0.0, 50.0)], CovgateOptions())
+    out = capsys.readouterr().out
     assert not passed
     assert "❌ app: 50.0% (requires 0.0%; loose:" in out
 
@@ -90,7 +97,8 @@ def test_run_covgate_fails_loose_zero_minimum(
 def test_run_covgate_fails_module_with_loose_minimum(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    passed, out = _check([_module(90.0, 95.5)], CovgateOptions(), capsys)
+    passed = run_covgate([_module(90.0, 95.5)], CovgateOptions())
+    out = capsys.readouterr().out
     line = (
         "❌ app: 95.5% (requires 90.0%; loose: required lags actual by 5.5pp;"
         " update .covgate to >= 95.0)"
@@ -103,7 +111,8 @@ def test_run_covgate_suggests_minimum_within_tolerance(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     opts = CovgateOptions(tightness_tolerance=0.495)
-    passed, out = _check([_module(80.0, 90.07)], opts, capsys)
+    passed = run_covgate([_module(80.0, 90.07)], opts)
+    out = capsys.readouterr().out
     assert not passed
     assert "update .covgate to >= 89.58)" in out
 
@@ -118,33 +127,23 @@ def test_run_covgate_suggests_minimum_within_tolerance(
     ],
 )
 def test_run_covgate_allows_gap_up_to_tolerance(
-    capsys: pytest.CaptureFixture[str],
     minimum: float,
     coverage: float,
     tolerance: float,
     passed: bool,
 ) -> None:
     opts = CovgateOptions(tightness_tolerance=tolerance)
-    result, _out = _check([_module(minimum, coverage)], opts, capsys)
-    assert result is passed
+    assert run_covgate([_module(minimum, coverage)], opts) is passed
 
 
 def test_run_covgate_ignores_loose_without_tightness(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     opts = CovgateOptions(tightness=False)
-    passed, out = _check([_module(90.0, 95.5)], opts, capsys)
+    passed = run_covgate([_module(90.0, 95.5)], opts)
+    out = capsys.readouterr().out
     assert passed
     assert "✅ app: 95.5% (requires 90.0%)" in out
-
-
-def _check(
-    modules: list[ModuleCoverage],
-    opts: CovgateOptions,
-    capsys: pytest.CaptureFixture[str],
-) -> tuple[bool, str]:
-    passed = run_covgate(modules, opts)
-    return passed, capsys.readouterr().out
 
 
 def _module(threshold: float | None, coverage: float) -> ModuleCoverage:

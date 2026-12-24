@@ -201,4 +201,4 @@ def test_arrange_orders_the_scope(
     parse: Parse, source: str, expected: tuple[list[int], set[int]]
 ) -> None:
     file = parse(source)
-    assert order.arrange(model.build(file, file.tree)) == expected
+    assert order.arrange(model.build(file, file.tree)) == order.Arrangement(*expected)

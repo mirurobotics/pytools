@@ -30,6 +30,7 @@ class Rule(StrEnum):
     DOCRESTATE = "docrestate"
     PRIVDOC = "privdoc"
     GENERICNAME = "genericname"
+    RETVALS = "retvals"
 
 
 @dataclass(frozen=True)

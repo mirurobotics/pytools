@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from pytools.services.lint.linter.funcorder.model import Model
 
 
@@ -5,23 +7,28 @@ def tuck(model: Model, trees: list[list[int]], waits: dict[int, set[int]]) -> se
     """Move classes with methods in place below their last user's tree; return those."""
     moved: set[int] = set()
     while (found := _next_tuck(model, trees, waits)) is not None:
-        start, last = found
-        tree = trees.pop(start)
-        trees[last].extend(tree)
+        tree = trees.pop(found.start)
+        trees[found.last].extend(tree)
         moved.add(tree[0])
     return moved
 
 
+@dataclass(frozen=True)
+class _Tuck:
+    start: int
+    last: int
+
+
 def _next_tuck(
     model: Model, trees: list[list[int]], waits: dict[int, set[int]]
-) -> tuple[int, int] | None:
+) -> _Tuck | None:
     for cls in sorted(model.classes.tucked):
         start = next((pos for pos, tree in enumerate(trees) if tree[0] == cls), None)
         if start is None:
             continue
         last = _last_user_tree(model, trees[:start], cls)
         if last is not None and _is_tuckable(model, trees, waits, start, last):
-            return start, last
+            return _Tuck(start, last)
     return None
 
 

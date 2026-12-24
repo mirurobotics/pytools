@@ -50,7 +50,7 @@ def _receiver_calls(file: CheckInput, stmt: ast.stmt) -> list[str]:
         and node.value.id == receiver
         and receiver not in bound
     ]
-    return [attr.attr for attr in sorted(own, key=_position)]
+    return [attr.attr for attr in _by_position(own)]
 
 
 def _receiver(func: Function) -> str | None:
@@ -65,7 +65,7 @@ def _free_calls(file: CheckInput, stmt: ast.stmt) -> list[str]:
         for root, params in _roots(file, stmt)
         for name in _root_free_loads(file, root, params)
     ]
-    return [name.id for name in sorted(loads, key=_position)]
+    return [name.id for name in _by_position(loads)]
 
 
 def _roots(file: CheckInput, stmt: ast.stmt) -> list[tuple[_Root, frozenset[str]]]:
@@ -79,8 +79,8 @@ def _roots(file: CheckInput, stmt: ast.stmt) -> list[tuple[_Root, frozenset[str]
     return found
 
 
-def _position(node: ast.expr) -> tuple[int, int]:
-    return node.lineno, node.col_offset
+def _by_position[T: ast.expr](nodes: list[T]) -> list[T]:
+    return sorted(nodes, key=lambda node: (node.lineno, node.col_offset))
 
 
 @dataclass(frozen=True)
@@ -100,8 +100,11 @@ def import_time_names(
     """Return the names stmt uses outside function and lambda bodies."""
     own = stmt.name if isinstance(stmt, DEFS) else ""
     is_class = isinstance(scope, ast.ClassDef)
-    nodes, loads = _import_time_walk(file, stmt, own, is_class=is_class)
-    seen = _import_time_walk(file, stmt, own, is_class=False)[0] if is_class else nodes
+    walk = _import_time_walk(file, stmt, own, is_class=is_class)
+    nodes = walk.nodes
+    seen = (
+        _import_time_walk(file, stmt, own, is_class=False).nodes if is_class else nodes
+    )
     reads = {name for node in [*seen, *_in_lambdas(seen)] for name in _reads(node)}
     assigns = [node for node in nodes if isinstance(node, (ast.Assign, ast.AnnAssign))]
     stored = [node.value for node in assigns if isinstance(node.value, ast.Name)]
@@ -110,12 +113,19 @@ def import_time_names(
     called = _called(nodes, loaded_nodes(nodes, body) | set(stored))
     bound = [node for node in nodes if not isinstance(node, ast.alias)]
     binds = _bound_names(file, bound) | _declared(list(ast.walk(stmt)), ast.Global)
-    return ImportTimeNames(loads, called, {name.id for name in stored}, binds, reads)
+    stored_names = {name.id for name in stored}
+    return ImportTimeNames(walk.loads, called, stored_names, binds, reads)
+
+
+@dataclass(frozen=True)
+class _ImportTimeWalk:
+    nodes: list[ast.AST]
+    loads: set[str]
 
 
 def _import_time_walk(
     file: CheckInput, stmt: ast.stmt, own: str, *, is_class: bool
-) -> tuple[list[ast.AST], set[str]]:
+) -> _ImportTimeWalk:
     pending: list[tuple[ast.AST, _Hidden]] = [(stmt, ({}, 0, frozenset()))]
     nodes: list[ast.AST] = []
     loads: set[str] = set()
@@ -128,7 +138,7 @@ def _import_time_walk(
         if isinstance(func, ast.Lambda):
             loads.update(name.id for name in _root_free_loads(file, func, hidden[2]))
         pending.extend(_import_time_parts(file, node, hidden, is_class=is_class))
-    return nodes, loads
+    return _ImportTimeWalk(nodes, loads)
 
 
 def _is_hidden(hidden: _Hidden, name: str) -> bool:

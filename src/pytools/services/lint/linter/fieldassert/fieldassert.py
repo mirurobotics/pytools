@@ -78,9 +78,9 @@ def _check_block(
         if found is None:
             open_groups = _close_changed(open_groups, None, changed, changed)
             continue
-        attr, other = found
+        attr = found.attr
         base = _base_text(attr)
-        unchecked = changed_names(other, pure)
+        unchecked = changed_names(found.expected, pure)
         open_groups = _close_changed(open_groups, base, unchecked, changed)
         if base is None or not name_set(attr.value).isdisjoint(unchecked):
             continue
@@ -101,25 +101,31 @@ def _check_block(
     return [diag for diag in diags if diag is not None]
 
 
-def _field(stmt: ast.stmt, bindings: Bindings) -> tuple[ast.Attribute, ast.expr] | None:
+@dataclass(frozen=True)
+class _FieldAssert:
+    attr: ast.Attribute
+    expected: ast.expr
+
+
+def _field(stmt: ast.stmt, bindings: Bindings) -> _FieldAssert | None:
     compared = _compared(stmt)
     if compared is None:
         return None
-    actual, expected = compared
+    actual, expected = compared.left, compared.comparators[0]
     found = _as_field(actual, bindings)
     if found is None and _is_constant(actual, bindings):
         actual, expected = expected, actual
         found = _as_field(actual, bindings)
-    return None if found is None else (found, expected)
+    return None if found is None else _FieldAssert(found, expected)
 
 
-def _compared(stmt: ast.stmt) -> tuple[ast.expr, ast.expr] | None:
+def _compared(stmt: ast.stmt) -> ast.Compare | None:
     test = stmt.test if isinstance(stmt, ast.Assert) else None
     if not isinstance(test, ast.Compare) or len(test.ops) != 1:
         return None
     if not isinstance(test.ops[0], ast.Eq):
         return None
-    return test.left, test.comparators[0]
+    return test
 
 
 def _as_field(expr: ast.expr, bindings: Bindings) -> ast.Attribute | None:
