@@ -19,7 +19,7 @@ def f(parameter_name_too_long, n):
 
 total = 0
 
-def _g():
+def _g() -> tuple[int, str]:
     f()
 
 assert x.a == 1
@@ -113,6 +113,12 @@ def _diagnostics() -> dict[Rule, Diagnostic]:
             18,
             "comment on identifier outside the exported API; only the exported API"
             " may be documented",
+        ),
+        Rule.RETVALS: Diagnostic(
+            "a.py",
+            10,
+            "function _g returns several values;"
+            " return one named type, such as a dataclass",
         ),
     }
 
