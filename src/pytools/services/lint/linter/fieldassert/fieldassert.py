@@ -102,12 +102,12 @@ def _check_block(
 
 
 @dataclass(frozen=True)
-class _FieldCheck:
+class _FieldAssert:
     attr: ast.Attribute
     expected: ast.expr
 
 
-def _field(stmt: ast.stmt, bindings: Bindings) -> _FieldCheck | None:
+def _field(stmt: ast.stmt, bindings: Bindings) -> _FieldAssert | None:
     compared = _compared(stmt)
     if compared is None:
         return None
@@ -116,7 +116,7 @@ def _field(stmt: ast.stmt, bindings: Bindings) -> _FieldCheck | None:
     if found is None and _is_constant(actual, bindings):
         actual, expected = expected, actual
         found = _as_field(actual, bindings)
-    return None if found is None else _FieldCheck(found, expected)
+    return None if found is None else _FieldAssert(found, expected)
 
 
 def _compared(stmt: ast.stmt) -> ast.Compare | None:
