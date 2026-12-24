@@ -1,23 +1,31 @@
+from dataclasses import dataclass
+
 from pytools.services.lint.linter.funcorder.model import Model, must_precede
 from pytools.services.lint.linter.funcorder.tuck import tuck
 
 
-def arrange(model: Model) -> tuple[list[int], set[int]]:
+@dataclass(frozen=True)
+class Arrangement:
+    order: list[int]
+    below: set[int]
+
+
+def arrange(model: Model) -> Arrangement:
     """Return the scope's statements in order, and those placed under a caller."""
     decls = model.decls
     blockers = {
         idx: {other for other in decls if must_precede(model, decls[other], decl)}
         for idx, decl in decls.items()
     }
-    order, below = _arrange(model, blockers, settled=False)
-    if _keeps_statement_order(model, order):
-        return order, below
+    arranged = _arrange(model, blockers, settled=False)
+    if _keeps_statement_order(model, arranged.order):
+        return arranged
     return _arrange(model, blockers, settled=True)
 
 
 def _arrange(
     model: Model, blockers: dict[int, set[int]], *, settled: bool
-) -> tuple[list[int], set[int]]:
+) -> Arrangement:
     units = {unit[-1]: unit for unit in _units(model, settled=settled)}
     inherited = {idx: _inherited_needs(model, units[idx]) for idx in model.decls}
     needs = {
@@ -32,7 +40,8 @@ def _arrange(
     trees: list[list[int]] = []
     below: set[int] = set()
     while left:
-        key, is_below = _pick(model, left, stack, done, waits)
+        key = _pick(model, left, stack, done, waits)
+        is_below = bool(stack)
         del left[key]
         stack.append(key)
         done.update(units[key])
@@ -42,7 +51,7 @@ def _arrange(
         else:
             trees.append(list(units[key]))
     below |= tuck(model, trees, waits)
-    return [idx for tree in trees for idx in tree], below
+    return Arrangement([idx for tree in trees for idx in tree], below)
 
 
 def _units(model: Model, *, settled: bool) -> list[list[int]]:
@@ -91,17 +100,17 @@ def _pick(
     stack: list[int],
     done: set[int],
     waits: dict[int, set[int]],
-) -> tuple[int, bool]:
+) -> int:
     while stack:
         calls = model.calls.get(stack[-1], [])
         found = [
             key for key in calls if key in left and _is_ready(model, key, done, waits)
         ]
         if found:
-            return found[0], True
+            return found[0]
         stack.pop()
     ready = (key for key in left if _is_ready(model, key, done, waits))
-    return next(ready, next(iter(left))), False
+    return next(ready, next(iter(left)))
 
 
 def _is_ready(

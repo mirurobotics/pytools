@@ -22,11 +22,11 @@ def _check_scope(
     file: CheckInput, scope: ast.Module | ast.ClassDef
 ) -> list[Diagnostic]:
     model = build(file, scope)
-    order, below = arrange(model)
+    arranged = arrange(model)
     diags = [
         Diagnostic(file.path, decl.stmt.lineno, message)
         for decl in model.decls.values()
-        for message in _violations(model, decl, order, below)
+        for message in _violations(model, decl, arranged.order, arranged.below)
     ]
     diags.extend(
         Diagnostic(file.path, model.decls[cls].stmt.lineno, message)
