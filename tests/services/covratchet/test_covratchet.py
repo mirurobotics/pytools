@@ -1,7 +1,9 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from pytools.services.covpolicy.covpolicy import CoveragePolicy
 from pytools.services.covratchet.covratchet import run_covratchet
 from pytools.services.pytestcov.pytestcov import CoverageError, ModuleCoverage
 
@@ -51,14 +53,38 @@ def test_run_covratchet_writes_new_covgate(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     covgate_file = tmp_path / ".covgate"
-    out = _ratchet([_module(covgate_file, None, 40.0)], capsys)
-    assert covgate_file.read_text() == "40.0\n"
-    assert "🆕 app: 40.0%" in out
+    out = _ratchet([_module(covgate_file, None, 90.0)], capsys)
+    assert covgate_file.read_text() == "90.0\n"
+    assert "🆕 app: 90.0%" in out
     assert "Done. Updated: 1, Unchanged: 0" in out
 
 
+@pytest.mark.parametrize(
+    ("name", "coverage", "text"),
+    [
+        pytest.param("app", 89.99, "89.99\n", id="below minimum"),
+        pytest.param("gen", 95.5, "50\n", id="exempt"),
+    ],
+)
+def test_run_covratchet_creates_no_ineligible_covgate(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    coverage: float,
+    text: str,
+) -> None:
+    old_file = tmp_path / ".covgate"
+    old_file.write_text("50\n")
+    old = replace(_module(old_file, 50.0, coverage), name=name)
+    new = replace(old, covgate_file=tmp_path / "new.covgate", threshold=None)
+    out = _ratchet([old, new], capsys)
+    assert not new.covgate_file.exists()
+    assert old_file.read_text() == text
+    assert f"─  {name}: {coverage}% (no .covgate)" in out
+
+
 def _ratchet(modules: list[ModuleCoverage], capsys: pytest.CaptureFixture[str]) -> str:
-    run_covratchet(modules)
+    run_covratchet(modules, _policy())
     return capsys.readouterr().out
 
 
@@ -67,7 +93,7 @@ def test_run_covratchet_fails_on_unwritable_covgate(
 ) -> None:
     covgate_file = tmp_path / "missing" / ".covgate"
     with pytest.raises(CoverageError):
-        run_covratchet([_module(covgate_file, 90.0, 95.5)])
+        run_covratchet([_module(covgate_file, 90.0, 95.5)], _policy())
     assert "Done." not in capsys.readouterr().out
 
 
@@ -80,3 +106,7 @@ def _module(
         threshold=threshold,
         coverage=coverage,
     )
+
+
+def _policy() -> CoveragePolicy:
+    return CoveragePolicy(90.0, {"gen": "generated"}, frozenset({"app"}))

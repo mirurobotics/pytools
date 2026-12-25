@@ -16,7 +16,8 @@ def lint_calls(monkeypatch: pytest.MonkeyPatch) -> list[LintOptions]:
 
 
 @pytest.fixture
-def measured_roots(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+def measured_roots(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[Path]:
+    monkeypatch.chdir(tmp_path)
     roots: list[Path] = []
 
     def measure(root: Path) -> list[ModuleCoverage]:

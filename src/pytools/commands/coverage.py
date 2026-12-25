@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Final
 
 from pytools.services.covgate.covgate import CovgateOptions, run_covgate
+from pytools.services.covpolicy.covpolicy import CoveragePolicy, load_policy
 from pytools.services.covratchet.covratchet import run_covratchet
 from pytools.services.output.output import write_line
 from pytools.services.pytestcov.pytestcov import (
@@ -17,15 +18,21 @@ from pytools.services.pytestcov.pytestcov import (
 _COVGATE_DESCRIPTION: Final = (
     "Run the test suite once with coverage and fail if any module is below its "
     "minimum. A module is a directory under src with measured .py files, and its "
-    "coverage counts only the files directly in it. Its minimum is the first line "
-    "of its .covgate file, or --default-threshold without one. Unless "
-    "--no-tightness is set, it also fails when a .covgate minimum lags coverage "
-    "by more than --tightness-tolerance."
+    "coverage counts only the files directly in it. The repository minimum is "
+    "min_coverage in pytools.toml, 80 by default and never lower; a .covgate file "
+    "can raise a module's. In pytools.toml, coverage_below_min lists the modules "
+    "whose .covgate may be under the minimum until they reach it, and "
+    "[coverage_exempt] maps modules that can't be tested to the reason. Both name "
+    "modules by their path under src, such as app/nested, and fail on one that "
+    "isn't measured. A listed module needs a .covgate, and an exempt one can't have "
+    "one. Unless --no-tightness is set, it also fails when a .covgate minimum lags "
+    "coverage by more than --tightness-tolerance."
 )
 _COVRATCHET_DESCRIPTION: Final = (
     "Run the test suite once with coverage and raise each module's .covgate "
     "minimum to its measured coverage, rounded down to two decimals, writing a "
-    ".covgate for modules without one. Never lowers a minimum."
+    ".covgate for modules without one that meet the repository minimum. Never "
+    "lowers a minimum, and skips exempt modules."
 )
 
 
@@ -34,7 +41,7 @@ def add_coverage_commands(
 ) -> None:
     covgate = commands.add_parser(
         "covgate",
-        help="Check per-module coverage against .covgate thresholds",
+        help="Check per-module coverage against the repository and module minimums",
         description=_COVGATE_DESCRIPTION,
     )
     _bind_covgate_flags(covgate)
@@ -48,12 +55,6 @@ def add_coverage_commands(
 
 
 def _bind_covgate_flags(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--default-threshold",
-        type=_parse_percent,
-        default=CovgateOptions.default_threshold,
-        help="minimum coverage percent for a module without a .covgate file",
-    )
     parser.add_argument(
         "--tightness",
         action=argparse.BooleanOptionalAction,
@@ -81,26 +82,29 @@ def _parse_percent(raw: str) -> float:
 
 
 def _run(args: argparse.Namespace) -> None:
-    write_line("Running tests with coverage instrumentation...\n")
     try:
-        modules = measure(Path.cwd())
-        args.on_coverage(args, modules)
+        policy = load_policy(Path.cwd())
+        write_line("Running tests with coverage instrumentation...\n")
+        args.on_coverage(args, policy, measure(Path.cwd()))
     except CoverageError as err:
         raise SystemExit(str(err)) from err
 
 
-def _check_gate(args: argparse.Namespace, modules: list[ModuleCoverage]) -> None:
-    if not run_covgate(modules, _covgate_options(args)):
+def _check_gate(
+    args: argparse.Namespace, policy: CoveragePolicy, modules: list[ModuleCoverage]
+) -> None:
+    if not run_covgate(modules, policy, _covgate_options(args)):
         raise SystemExit(1)
 
 
 def _covgate_options(args: argparse.Namespace) -> CovgateOptions:
     return CovgateOptions(
-        default_threshold=args.default_threshold,
         tightness=args.tightness,
         tightness_tolerance=args.tightness_tolerance,
     )
 
 
-def _ratchet(_args: argparse.Namespace, modules: list[ModuleCoverage]) -> None:
-    run_covratchet(modules)
+def _ratchet(
+    _args: argparse.Namespace, policy: CoveragePolicy, modules: list[ModuleCoverage]
+) -> None:
+    run_covratchet(modules, policy)
