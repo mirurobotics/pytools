@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Final
 
 SRC_DIR: Final = "src"
-COVGATE_FILE: Final = ".covgate"
+_COVGATE_FILE: Final = ".covgate"
 
 
 class CoverageError(Exception):
@@ -99,7 +99,7 @@ def _percent_covered(files: list[_FileCoverage]) -> float:
 
 
 def _module_coverage(src: Path, directory: Path, coverage: float) -> ModuleCoverage:
-    covgate_file = directory / COVGATE_FILE
+    covgate_file = directory / _COVGATE_FILE
     return ModuleCoverage(
         name=_display_name(src, directory),
         covgate_file=covgate_file,
@@ -115,16 +115,11 @@ def _display_name(src: Path, directory: Path) -> str:
 
 def _read_threshold(covgate_file: Path) -> float | None:
     try:
-        text = covgate_file.read_text(encoding="utf-8")
+        lines = covgate_file.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
         return None
     except (OSError, UnicodeDecodeError) as err:
         raise CoverageError(f"could not read {covgate_file}: {err}") from err
-    return parse_threshold(text, covgate_file)
-
-
-def parse_threshold(text: str, covgate_file: Path) -> float:
-    lines = text.splitlines()
     try:
         minimum = float(lines[0] if lines else "")
     except ValueError as err:
@@ -136,10 +131,6 @@ def parse_threshold(text: str, covgate_file: Path) -> float:
 
 def is_percent(value: float) -> bool:
     return 0 <= value <= 100
-
-
-def module_directory(name: str) -> Path:
-    return Path(SRC_DIR) if name == SRC_DIR else Path(SRC_DIR, name)
 
 
 def write_threshold(covgate_file: Path, minimum: float) -> None:
