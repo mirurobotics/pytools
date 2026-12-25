@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -7,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+_GENERATED_LINE: Final = r"# Code generated .* DO NOT EDIT\."
 SRC_DIR: Final = "src"
 _COVGATE_FILE: Final = ".covgate"
 
@@ -25,7 +27,8 @@ class ModuleCoverage:
 
 def measure(root: Path) -> list[ModuleCoverage]:
     src = root / SRC_DIR
-    files = _run_pytest_cov(root)
+    generated = {file for file in src.rglob("*.py") if _is_generated(file)}
+    files = [file for file in _run_pytest_cov(root) if file.path not in generated]
     coverage = _coverage_by_directory(src, files)
     if not coverage:
         raise CoverageError(f"no measured source files under {src}")
@@ -33,6 +36,19 @@ def measure(root: Path) -> list[ModuleCoverage]:
         _module_coverage(src, directory, percent)
         for directory, percent in sorted(coverage.items())
     ]
+
+
+def _is_generated(file: Path) -> bool:
+    try:
+        lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError as err:
+        raise CoverageError(f"could not read {file}: {err}") from err
+    for line in lines:
+        if re.fullmatch(_GENERATED_LINE, line):
+            return True
+        if line and not line.startswith("#"):
+            return False
+    return False
 
 
 @dataclass(frozen=True)

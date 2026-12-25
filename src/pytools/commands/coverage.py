@@ -18,7 +18,8 @@ from pytools.services.pytestcov.pytestcov import (
 _COVGATE_DESCRIPTION: Final = (
     "Run the test suite once with coverage and fail if any module is below its "
     "minimum. A module is a directory under src with measured .py files, and its "
-    "coverage counts only the files directly in it. The repository minimum is "
+    "coverage counts only the files directly in it, except files that start with a "
+    "'# Code generated ... DO NOT EDIT.' comment line. The repository minimum is "
     "min_coverage in pytools.toml, 80 by default and never lower; a .covgate file "
     "can only raise a module's. Unless --no-tightness is set, it also fails when a "
     ".covgate minimum lags coverage by more than --tightness-tolerance."
