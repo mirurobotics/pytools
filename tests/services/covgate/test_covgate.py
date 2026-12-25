@@ -67,7 +67,7 @@ def test_run_covgate_defaults_minimum_without_covgate(
         pytest.param(89.99, False, id="below minimum"),
     ],
 )
-def test_run_covgate_applies_custom_default(
+def test_run_covgate_applies_repository_minimum(
     capsys: pytest.CaptureFixture[str], coverage: float, passed: bool
 ) -> None:
     policy = CoveragePolicy(90.0, {}, {})
