@@ -127,13 +127,14 @@ def _bare_def_names(decls: dict[int, Decl], bindings: Counter[str]) -> set[str]:
 
 
 def _writes_outer(decls: dict[int, Decl]) -> frozenset[int]:
-    classes = [idx for idx, decl in decls.items() if decl.kind is DeclKind.CLASS]
-    return frozenset(idx for idx in classes if _has_outer_write(decls[idx].stmt))
+    return frozenset(
+        idx
+        for idx, decl in decls.items()
+        if isinstance(decl.stmt, ast.ClassDef) and _has_outer_write(decl.stmt)
+    )
 
 
-def _has_outer_write(stmt: Function | ast.ClassDef) -> bool:
-    if not isinstance(stmt, ast.ClassDef):
-        return False
+def _has_outer_write(stmt: ast.ClassDef) -> bool:
     in_header = [node for part in outer_parts(stmt) for node in ast.walk(part)]
     is_walrus = any(isinstance(node, ast.NamedExpr) for node in in_header)
     nodes = walk_outside(stmt.body, DEFS)
