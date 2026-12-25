@@ -68,7 +68,7 @@ def test_measure_runs_pytest_with_coverage(
     assert calls == [(command, {"cwd": tmp_path, "check": False})]
 
 
-def test_measure_covers_each_directory_with_python_files(
+def test_measure_covers_each_python_directory(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     nested = Path("src", "app", "nested")
