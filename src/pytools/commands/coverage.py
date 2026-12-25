@@ -28,9 +28,10 @@ _COVGATE_DESCRIPTION: Final = (
     "--tightness-tolerance."
 )
 _COVRATCHET_DESCRIPTION: Final = (
-    "Run the test suite once with coverage and raise each existing .covgate "
-    "minimum to its module's measured coverage, rounded down to two decimals. "
-    "Never lowers a minimum or creates a .covgate."
+    "Run the test suite once with coverage and raise each module's .covgate "
+    "minimum to its measured coverage, rounded down to two decimals, writing a "
+    ".covgate for modules without one. Never lowers a minimum, or writes one for "
+    "an exempt module or below the repository minimum."
 )
 
 
@@ -46,7 +47,7 @@ def add_coverage_commands(
     covgate.set_defaults(handler=_run, run_coverage=_check_gate)
     covratchet = commands.add_parser(
         "covratchet",
-        help="Raise existing .covgate thresholds to current coverage, never lower them",
+        help="Raise .covgate thresholds to current coverage, never lowering them",
         description=_COVRATCHET_DESCRIPTION,
     )
     covratchet.set_defaults(handler=_run, run_coverage=_ratchet)
@@ -100,7 +101,8 @@ def _covgate_options(args: argparse.Namespace) -> CovgateOptions:
 
 
 def _ratchet(_args: argparse.Namespace) -> None:
-    run_covratchet(_measure_modules())
+    policy = load_policy(Path.cwd())
+    run_covratchet(_measure_modules(), policy)
 
 
 def _measure_modules() -> list[ModuleCoverage]:
