@@ -7,8 +7,8 @@ from typing import Final
 from pytools.services.pytestcov.pytestcov import CoverageError
 
 POLICY_FILE: Final = "pytools.toml"
-MIN_COVERAGE_KEY: Final = "min_coverage"
-EXEMPT_KEY: Final = "coverage_exempt"
+_MIN_COVERAGE_KEY: Final = "min_coverage"
+_EXEMPT_KEY: Final = "coverage_exempt"
 BELOW_MIN_KEY: Final = "coverage_below_min"
 _LOWEST_MIN_COVERAGE: Final = 80.0
 
@@ -35,7 +35,7 @@ def parse_policy(text: str) -> CoveragePolicy:
         raw = tomllib.loads(text)
     except tomllib.TOMLDecodeError as err:
         raise CoverageError(f"could not parse {POLICY_FILE}: {err}") from err
-    unknown = sorted(raw.keys() - {MIN_COVERAGE_KEY, EXEMPT_KEY, BELOW_MIN_KEY})
+    unknown = sorted(raw.keys() - {_MIN_COVERAGE_KEY, _EXEMPT_KEY, BELOW_MIN_KEY})
     if unknown:
         raise CoverageError(f"{POLICY_FILE}: unknown keys: {', '.join(unknown)}")
     min_coverage = _parse_min_coverage(raw)
@@ -44,7 +44,7 @@ def parse_policy(text: str) -> CoveragePolicy:
     in_both = sorted(exempt.keys() & below_min.keys())
     if in_both:
         raise CoverageError(
-            f"{POLICY_FILE}: in both {EXEMPT_KEY} and {BELOW_MIN_KEY}: "
+            f"{POLICY_FILE}: in both {_EXEMPT_KEY} and {BELOW_MIN_KEY}: "
             f"{', '.join(in_both)}"
         )
     return CoveragePolicy(min_coverage, exempt, below_min)
@@ -52,11 +52,11 @@ def parse_policy(text: str) -> CoveragePolicy:
 
 def _parse_min_coverage(raw: dict[str, object]) -> float:
     minimum = _parse_number(
-        MIN_COVERAGE_KEY, raw.get(MIN_COVERAGE_KEY, _LOWEST_MIN_COVERAGE)
+        _MIN_COVERAGE_KEY, raw.get(_MIN_COVERAGE_KEY, _LOWEST_MIN_COVERAGE)
     )
     if not _LOWEST_MIN_COVERAGE <= minimum <= 100:
         raise CoverageError(
-            f"{POLICY_FILE}: {MIN_COVERAGE_KEY} must be between "
+            f"{POLICY_FILE}: {_MIN_COVERAGE_KEY} must be between "
             f"{_LOWEST_MIN_COVERAGE} and 100, got {minimum}"
         )
     return minimum
@@ -64,10 +64,10 @@ def _parse_min_coverage(raw: dict[str, object]) -> float:
 
 def _parse_exempt(raw: dict[str, object]) -> dict[str, str]:
     exempt: dict[str, str] = {}
-    for name, reason in _parse_table(raw, EXEMPT_KEY).items():
+    for name, reason in _parse_table(raw, _EXEMPT_KEY).items():
         if not isinstance(reason, str) or not reason.strip():
             raise CoverageError(
-                f'{POLICY_FILE}: {EXEMPT_KEY}."{name}" must be a non-empty reason'
+                f'{POLICY_FILE}: {_EXEMPT_KEY}."{name}" must be a non-empty reason'
             )
         exempt[name] = reason
     return exempt
@@ -81,7 +81,7 @@ def _parse_below_min(raw: dict[str, object], min_coverage: float) -> dict[str, f
         if not 0 <= score < min_coverage:
             raise CoverageError(
                 f"{POLICY_FILE}: {key} must be at least 0 and below "
-                f"{MIN_COVERAGE_KEY} ({min_coverage}), got {score}"
+                f"{_MIN_COVERAGE_KEY} ({min_coverage}), got {score}"
             )
         below_min[name] = score
     return below_min
