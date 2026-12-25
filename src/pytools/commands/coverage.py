@@ -19,12 +19,11 @@ _COVGATE_DESCRIPTION: Final = (
     "Run the test suite once with coverage and fail if any module is below its "
     "minimum. A module is a directory under src with measured .py files, and its "
     "coverage counts only the files directly in it. The repository minimum is "
-    "min_coverage in pytools.toml, 80 by default and never lower. A module's "
-    ".covgate file can only raise its minimum. In pytools.toml, [coverage_exempt] "
-    "maps modules to the reason they are not checked, and [coverage_below_min] "
-    "maps modules still below the minimum to their current score. Entries that "
-    "no longer apply fail. Unless --no-tightness is set, it also fails when a "
-    ".covgate minimum or listed score lags by more than --tightness-tolerance."
+    "min_coverage in pytools.toml, 80 by default and never lower; a .covgate file "
+    "can only raise a module's. [coverage_exempt] there maps unchecked modules to a "
+    "reason, and [coverage_below_min] maps modules still below the minimum to their "
+    "current score. Entries that no longer apply fail. Unless --no-tightness is "
+    "set, it also fails when a .covgate minimum or listed score lags too far."
 )
 _COVRATCHET_DESCRIPTION: Final = (
     "Run the test suite once with coverage and raise each module's .covgate "
