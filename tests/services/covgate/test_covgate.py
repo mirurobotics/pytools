@@ -80,10 +80,11 @@ def test_run_covgate_applies_repository_minimum(
 def test_run_covgate_fails_covgate_below_repository(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    passed = run_covgate([_module(79.99, 90.0)], _policy(), CovgateOptions())
+    policy = CoveragePolicy(90.0, {}, {})
+    passed = run_covgate([_module(85.0, 95.0)], policy, CovgateOptions())
     out = capsys.readouterr().out
     assert not passed
-    assert "❌ app: 90.0% (.covgate 79.99% is below the repository" in out
+    assert "❌ app: 95.0% (.covgate 85.0% is below the repository" in out
 
 
 @pytest.mark.parametrize(
@@ -91,14 +92,14 @@ def test_run_covgate_fails_covgate_below_repository(
     [
         pytest.param(59.99, True, "❌ app: 59.99% (requires 60.0%)", id="below"),
         pytest.param(70.0, True, "coverage_below_min score to >= 69.5)", id="loose"),
-        pytest.param(70.0, False, "✅ app: 70.0% (requires 60.0%)", id="loose off"),
-        pytest.param(80.0, False, "❌ app: 80.0% (reached the", id="at minimum"),
+        pytest.param(85.0, False, "✅ app: 85.0% (requires 60.0%)", id="loose off"),
+        pytest.param(90.0, False, "❌ app: 90.0% (reached the", id="at minimum"),
     ],
 )
 def test_run_covgate_checks_listed_score(
     capsys: pytest.CaptureFixture[str], coverage: float, tightness: bool, line: str
 ) -> None:
-    policy = CoveragePolicy(80.0, {}, {"app": 60.0})
+    policy = CoveragePolicy(90.0, {}, {"app": 60.0})
     opts = CovgateOptions(tightness=tightness)
     passed = run_covgate([_module(None, coverage)], policy, opts)
     assert passed is line.startswith("✅")

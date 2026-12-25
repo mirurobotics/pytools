@@ -69,10 +69,13 @@ def test_run_covratchet_writes_new_covgate(
 def test_run_covratchet_skips_ineligible_module(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, coverage: float
 ) -> None:
-    covgate_file = tmp_path / ".covgate"
-    module = replace(_module(covgate_file, None, coverage), name=name)
-    out = _ratchet([module], capsys)
-    assert not covgate_file.exists()
+    old_file = tmp_path / ".covgate"
+    old_file.write_text("50\n")
+    old = replace(_module(old_file, 50.0, coverage), name=name)
+    new = replace(old, covgate_file=tmp_path / "new.covgate", threshold=None)
+    out = _ratchet([old, new], capsys)
+    assert not new.covgate_file.exists()
+    assert old_file.read_text() == "50\n"
     assert f"─  {name}: {coverage}% (no .covgate)" in out
 
 
