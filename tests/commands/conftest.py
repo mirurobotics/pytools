@@ -7,6 +7,11 @@ from pytools.services.lint.lint import LintOptions
 from pytools.services.pytestcov.pytestcov import ModuleCoverage
 
 
+@pytest.fixture(autouse=True)
+def _no_coverage_base(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("COVERAGE_BASE", raising=False)
+
+
 @pytest.fixture
 def lint_calls(monkeypatch: pytest.MonkeyPatch) -> list[LintOptions]:
     """Record the options each lint run receives instead of running linters."""

@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 from typing import Final
 
+from pytools.services.covbase.covbase import check_covgates_against_base
 from pytools.services.covgate.covgate import CovgateOptions, run_covgate
 from pytools.services.covpolicy.covpolicy import CoveragePolicy, load_policy
 from pytools.services.covratchet.covratchet import run_covratchet
@@ -15,6 +17,7 @@ from pytools.services.pytestcov.pytestcov import (
     measure,
 )
 
+_BASE_VARIABLE: Final = "COVERAGE_BASE"
 _COVGATE_DESCRIPTION: Final = (
     "Run the test suite once with coverage and fail if any module is below its "
     "minimum. A module is a directory under src with measured .py files, and its "
@@ -26,7 +29,9 @@ _COVGATE_DESCRIPTION: Final = (
     "modules by their path under src, such as app/nested, and fail on one that "
     "isn't measured. A listed module needs a .covgate, and an exempt one can't have "
     "one. Unless --no-tightness is set, it also fails when a .covgate minimum lags "
-    "coverage by more than --tightness-tolerance."
+    "coverage by more than --tightness-tolerance. When the COVERAGE_BASE environment "
+    "variable names a git commit, it also fails if a listed module's .covgate is "
+    "lower than what that commit required of the module."
 )
 _COVRATCHET_DESCRIPTION: Final = (
     "Run the test suite once with coverage and raise each module's .covgate "
@@ -93,8 +98,21 @@ def _run(args: argparse.Namespace) -> None:
 def _check_gate(
     args: argparse.Namespace, policy: CoveragePolicy, modules: list[ModuleCoverage]
 ) -> None:
+    base = os.environ.get(_BASE_VARIABLE)
+    if base:
+        check_covgates_against_base(Path.cwd(), base, _listed_covgates(policy, modules))
     if not run_covgate(modules, policy, _covgate_options(args)):
         raise SystemExit(1)
+
+
+def _listed_covgates(
+    policy: CoveragePolicy, modules: list[ModuleCoverage]
+) -> dict[str, float]:
+    return {
+        module.name: module.threshold
+        for module in modules
+        if module.name in policy.below_min and module.threshold is not None
+    }
 
 
 def _covgate_options(args: argparse.Namespace) -> CovgateOptions:
