@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 
-from pytools.services.covpolicy.covpolicy import CoveragePolicy
 from pytools.services.output.output import write_line
 from pytools.services.pytestcov.pytestcov import ModuleCoverage, write_threshold
 
@@ -25,11 +24,11 @@ class _Kept:
 type _Outcome = _New | _Raised | _Kept
 
 
-def run_covratchet(modules: list[ModuleCoverage], policy: CoveragePolicy) -> None:
+def run_covratchet(modules: list[ModuleCoverage], min_coverage: float) -> None:
     write_line("\nUpdating .covgate files (ratchet up only)...\n")
     updated = 0
     for module in modules:
-        outcome = _outcome_of(module, policy)
+        outcome = _outcome_of(module, min_coverage)
         if isinstance(outcome, _New | _Raised):
             write_threshold(module.covgate_file, outcome.actual)
             updated += 1
@@ -37,13 +36,11 @@ def run_covratchet(modules: list[ModuleCoverage], policy: CoveragePolicy) -> Non
     write_line(f"\nDone. Updated: {updated}, Unchanged: {len(modules) - updated}")
 
 
-def _outcome_of(module: ModuleCoverage, policy: CoveragePolicy) -> _Outcome:
+def _outcome_of(module: ModuleCoverage, min_coverage: float) -> _Outcome:
     actual = module.coverage
     minimum = module.threshold
-    if module.name in policy.exempt:
-        return _Kept(actual, minimum)
     if minimum is None:
-        return _New(actual) if actual >= policy.min_coverage else _Kept(actual, None)
+        return _New(actual) if actual >= min_coverage else _Kept(actual, None)
     if actual > minimum:
         return _Raised(actual, minimum)
     return _Kept(actual, minimum)

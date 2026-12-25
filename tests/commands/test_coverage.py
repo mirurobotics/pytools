@@ -6,7 +6,6 @@ import pytest
 from pytools.commands import coverage
 from pytools.commands.coverage import add_coverage_commands
 from pytools.services.covgate.covgate import CovgateOptions
-from pytools.services.covpolicy.covpolicy import CoveragePolicy
 from pytools.services.pytestcov.pytestcov import CoverageError, ModuleCoverage
 
 type Call = tuple[object, ...]
@@ -36,7 +35,7 @@ def test_covgate_handler_passes_default_options(
 ) -> None:
     args = _parse(["covgate"])
     args.handler(args)
-    assert service_calls == [("covgate", _measured(), _policy(), CovgateOptions())]
+    assert service_calls == [("covgate", _measured(), 90.0, CovgateOptions())]
 
 
 def test_covgate_handler_passes_flag_options(
@@ -52,7 +51,7 @@ def test_covgate_handler_passes_flag_options(
     )
     args.handler(args)
     opts = CovgateOptions(tightness=False, tightness_tolerance=1.5)
-    assert service_calls == [("covgate", _measured(), _policy(), opts)]
+    assert service_calls == [("covgate", _measured(), 90.0, opts)]
 
 
 @pytest.mark.parametrize("raw", ["0", "100"])
@@ -79,11 +78,7 @@ def test_covgate_rejects_invalid_percent(flag: str, raw: str) -> None:
 def test_covratchet_handler_runs_covratchet(service_calls: list[Call]) -> None:
     args = _parse(["covratchet"])
     args.handler(args)
-    assert service_calls == [("covratchet", _measured(), _policy())]
-
-
-def _policy() -> CoveragePolicy:
-    return CoveragePolicy(90.0, {}, frozenset())
+    assert service_calls == [("covratchet", _measured(), 90.0)]
 
 
 def test_coverage_handler_exits_on_coverage_error(
