@@ -20,8 +20,8 @@ def service_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[Call]
         calls.append(("covgate", *args))
         return True
 
-    def run_covratchet(modules: list[ModuleCoverage]) -> None:
-        calls.append(("covratchet", modules, None))
+    def run_covratchet(*args: object) -> None:
+        calls.append(("covratchet", *args))
 
     (tmp_path / "pytools.toml").write_text("min_coverage = 90")
     monkeypatch.chdir(tmp_path)
@@ -55,10 +55,6 @@ def test_covgate_handler_passes_flag_options(
     assert service_calls == [("covgate", _measured(), _policy(), opts)]
 
 
-def _policy() -> CoveragePolicy:
-    return CoveragePolicy(90.0, {}, {})
-
-
 @pytest.mark.parametrize("raw", ["0", "100"])
 def test_covgate_accepts_percent_bounds(raw: str) -> None:
     args = _parse(["covgate", "--tightness-tolerance", raw])
@@ -83,7 +79,11 @@ def test_covgate_rejects_invalid_percent(flag: str, raw: str) -> None:
 def test_covratchet_handler_runs_covratchet(service_calls: list[Call]) -> None:
     args = _parse(["covratchet"])
     args.handler(args)
-    assert service_calls == [("covratchet", _measured(), None)]
+    assert service_calls == [("covratchet", _measured(), _policy())]
+
+
+def _policy() -> CoveragePolicy:
+    return CoveragePolicy(90.0, {}, {})
 
 
 def test_coverage_handler_exits_on_coverage_error(
@@ -122,7 +122,7 @@ def test_covratchet_handler_exits_on_write_error(
     assert isinstance(excinfo.value.__cause__, CoverageError)
 
 
-def _fail_ratchet(_modules: list[ModuleCoverage]) -> None:
+def _fail_ratchet(*_args: object) -> None:
     raise CoverageError
 
 
