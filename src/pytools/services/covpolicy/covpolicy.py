@@ -51,9 +51,8 @@ def parse_policy(text: str) -> CoveragePolicy:
 
 
 def _parse_min_coverage(raw: dict[str, object]) -> float:
-    minimum = _parse_number(
-        _MIN_COVERAGE_KEY, raw.get(_MIN_COVERAGE_KEY, _LOWEST_MIN_COVERAGE)
-    )
+    value = raw.get(_MIN_COVERAGE_KEY, _LOWEST_MIN_COVERAGE)
+    minimum = _parse_number(_MIN_COVERAGE_KEY, value)
     if not _LOWEST_MIN_COVERAGE <= minimum <= 100:
         raise CoverageError(
             f"{POLICY_FILE}: {_MIN_COVERAGE_KEY} must be between "

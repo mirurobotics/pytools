@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Final
 
 from pytools.services.covgate.covgate import CovgateOptions, run_covgate
-from pytools.services.covpolicy.covpolicy import load_policy
+from pytools.services.covpolicy.covpolicy import CoveragePolicy, load_policy
 from pytools.services.covratchet.covratchet import run_covratchet
 from pytools.services.output.output import write_line
 from pytools.services.pytestcov.pytestcov import (
@@ -24,8 +24,7 @@ _COVGATE_DESCRIPTION: Final = (
     "maps modules to the reason they are not checked, and [coverage_below_min] "
     "maps modules still below the minimum to their current score. Entries that "
     "no longer apply fail. Unless --no-tightness is set, it also fails when a "
-    ".covgate minimum or a listed score lags coverage by more than "
-    "--tightness-tolerance."
+    ".covgate minimum or listed score lags by more than --tightness-tolerance."
 )
 _COVRATCHET_DESCRIPTION: Final = (
     "Run the test suite once with coverage and raise each module's .covgate "
@@ -82,14 +81,17 @@ def _parse_percent(raw: str) -> float:
 
 def _run(args: argparse.Namespace) -> None:
     try:
-        args.on_coverage(args)
+        policy = load_policy(Path.cwd())
+        write_line("Running tests with coverage instrumentation...\n")
+        args.on_coverage(args, policy, measure(Path.cwd()))
     except CoverageError as err:
         raise SystemExit(str(err)) from err
 
 
-def _check_gate(args: argparse.Namespace) -> None:
-    policy = load_policy(Path.cwd())
-    if not run_covgate(_measure_modules(), policy, _covgate_options(args)):
+def _check_gate(
+    args: argparse.Namespace, policy: CoveragePolicy, modules: list[ModuleCoverage]
+) -> None:
+    if not run_covgate(modules, policy, _covgate_options(args)):
         raise SystemExit(1)
 
 
@@ -100,11 +102,7 @@ def _covgate_options(args: argparse.Namespace) -> CovgateOptions:
     )
 
 
-def _ratchet(_args: argparse.Namespace) -> None:
-    policy = load_policy(Path.cwd())
-    run_covratchet(_measure_modules(), policy)
-
-
-def _measure_modules() -> list[ModuleCoverage]:
-    write_line("Running tests with coverage instrumentation...\n")
-    return measure(Path.cwd())
+def _ratchet(
+    _args: argparse.Namespace, policy: CoveragePolicy, modules: list[ModuleCoverage]
+) -> None:
+    run_covratchet(modules, policy)

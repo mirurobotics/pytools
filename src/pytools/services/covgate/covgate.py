@@ -97,8 +97,7 @@ def _status_of(
         return _LowCovgate(actual, module.threshold, policy.min_coverage)
     if module.name in policy.below_min and actual >= policy.min_coverage:
         return _Recovered(actual, policy.min_coverage)
-    required = _requirement_of(module, policy)
-    return _compare(actual, required, opts)
+    return _compare(actual, _requirement_of(module, policy), opts)
 
 
 def _requirement_of(module: ModuleCoverage, policy: CoveragePolicy) -> _Requirement:
