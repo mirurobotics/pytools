@@ -73,7 +73,7 @@ def run_covgate(
         status = _status_of(module, policy, opts)
         has_failures |= not isinstance(status, _Exempt | _Meets)
         write_line(_status_line(module.name, status))
-    for name in _unmeasured_entries(modules, policy):
+    for name in _stale_entries(modules, policy):
         has_failures = True
         write_line(f"❌ {name}: not measured; remove it from {POLICY_FILE}")
     write_line("")
@@ -158,8 +158,6 @@ def _status_line(name: str, status: _Status) -> str:
             return f"✅ {name}: {actual}% (requires {minimum}%)"
 
 
-def _unmeasured_entries(
-    modules: list[ModuleCoverage], policy: CoveragePolicy
-) -> list[str]:
+def _stale_entries(modules: list[ModuleCoverage], policy: CoveragePolicy) -> list[str]:
     listed = policy.exempt.keys() | policy.below_min.keys()
     return sorted(listed - {module.name for module in modules})
