@@ -22,9 +22,11 @@ _COVGATE_DESCRIPTION: Final = (
     "min_coverage in pytools.toml, 80 by default and never lower; a .covgate file "
     "can raise a module's. In pytools.toml, coverage_below_min lists the modules "
     "whose .covgate may be under the minimum until they reach it, and "
-    "[coverage_exempt] maps modules that can't be tested to the reason. Unless "
-    "--no-tightness is set, it also fails when a .covgate minimum lags coverage by "
-    "more than --tightness-tolerance."
+    "[coverage_exempt] maps modules that can't be tested to the reason. Both name "
+    "modules by their path under src, such as app/nested, and fail on one that "
+    "isn't measured. A listed module needs a .covgate, and an exempt one can't have "
+    "one. Unless --no-tightness is set, it also fails when a .covgate minimum lags "
+    "coverage by more than --tightness-tolerance."
 )
 _COVRATCHET_DESCRIPTION: Final = (
     "Run the test suite once with coverage and raise each module's .covgate "

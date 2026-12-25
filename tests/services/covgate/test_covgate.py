@@ -81,6 +81,7 @@ def test_run_covgate_applies_repository_minimum(
     ("threshold", "coverage", "line"),
     [
         pytest.param(85.0, 85.0, "✅ app: 85.0% (requires 85.0%)", id="at its score"),
+        pytest.param(0.0, 0.0, "✅ app: 0.0% (requires 0.0%)", id="untested"),
         pytest.param(85.0, 84.99, "❌ app: 84.99% (requires 85.0%)", id="below score"),
         pytest.param(70.0, 85.0, "update .covgate to >= 84.5)", id="loose"),
         pytest.param(85.0, 90.0, "❌ app: 90.0% (reached 90.0%;", id="at minimum"),

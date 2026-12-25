@@ -105,7 +105,7 @@ def _problem_of(module: ModuleCoverage, policy: CoveragePolicy) -> str | None:
         return None
     return (
         f".covgate {module.threshold}% is below the repository minimum"
-        f" {policy.min_coverage}%; raise or delete it"
+        f" {policy.min_coverage}%; raise it, adding tests if coverage is short"
     )
 
 
