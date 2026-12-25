@@ -53,16 +53,16 @@ def test_run_covratchet_writes_new_covgate(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     covgate_file = tmp_path / ".covgate"
-    out = _ratchet([_module(covgate_file, None, 80.0)], capsys)
-    assert covgate_file.read_text() == "80.0\n"
-    assert "🆕 app: 80.0%" in out
+    out = _ratchet([_module(covgate_file, None, 90.0)], capsys)
+    assert covgate_file.read_text() == "90.0\n"
+    assert "🆕 app: 90.0%" in out
     assert "Done. Updated: 1, Unchanged: 0" in out
 
 
 @pytest.mark.parametrize(
     ("name", "coverage"),
     [
-        pytest.param("app", 79.99, id="below minimum"),
+        pytest.param("app", 89.99, id="below minimum"),
         pytest.param("gen", 95.5, id="exempt"),
     ],
 )
@@ -105,4 +105,4 @@ def _module(
 
 
 def _policy() -> CoveragePolicy:
-    return CoveragePolicy(80.0, {"gen": "generated"}, {})
+    return CoveragePolicy(90.0, {"gen": "generated"}, {})

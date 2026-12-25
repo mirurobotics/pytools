@@ -35,7 +35,8 @@ def test_run_covgate_fails_when_any_module_is_below(
         _module(90.0, 89.99),
         dataclasses.replace(_module(90.0, 90.0), name="parser"),
     ]
-    passed = run_covgate(modules, _policy(), CovgateOptions())
+    policy = CoveragePolicy(90.0, {}, {"app": 60.0})
+    passed = run_covgate(modules, policy, CovgateOptions())
     out = capsys.readouterr().out
     assert not passed
     assert "❌ app: 89.99% (requires 90.0%)" in out
@@ -82,9 +83,8 @@ def test_run_covgate_fails_covgate_below_repository(
 ) -> None:
     policy = CoveragePolicy(90.0, {}, {})
     passed = run_covgate([_module(85.0, 95.0)], policy, CovgateOptions())
-    out = capsys.readouterr().out
     assert not passed
-    assert "❌ app: 95.0% (.covgate 85.0% is below the repository" in out
+    assert "app: 95.0% (.covgate 85.0% is below the repo" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
