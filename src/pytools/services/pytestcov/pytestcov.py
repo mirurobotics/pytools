@@ -49,7 +49,7 @@ def _run_pytest_cov(root: Path) -> list[_FileCoverage]:
             sys.executable,
             "-m",
             "pytest",
-            f"--cov={SRC_DIR}",
+            *_source_flags(root),
             f"--cov-report=json:{report}",
             "--cov-fail-under=0",
         ]
@@ -57,6 +57,12 @@ def _run_pytest_cov(root: Path) -> list[_FileCoverage]:
         if tested.returncode != 0:
             raise CoverageError(f"pytest failed (exit status: {tested.returncode})")
         return _parse_report(root, report)
+
+
+def _source_flags(root: Path) -> list[str]:
+    src = root / SRC_DIR
+    directories = {src, *(file.parent for file in src.rglob("*.py"))}
+    return [f"--cov={path.relative_to(root)}" for path in sorted(directories)]
 
 
 def _parse_report(root: Path, report: Path) -> list[_FileCoverage]:

@@ -68,6 +68,24 @@ def test_measure_runs_pytest_with_coverage(
     assert calls == [(command, {"cwd": tmp_path, "check": False})]
 
 
+def test_measure_covers_each_python_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    nested = Path("src", "app", "nested")
+    tools = Path("src", "tools")
+    for directory in (tools, nested):
+        (tmp_path / directory).mkdir(parents=True)
+        (tmp_path / directory / "main.py").touch()
+    calls = _fake_pytest(monkeypatch, 0, _measured_report())
+    measure(tmp_path)
+    [(command, _)] = calls
+    assert [arg for arg in command if arg.startswith("--cov=")] == [
+        "--cov=src",
+        f"--cov={nested}",
+        f"--cov={tools}",
+    ]
+
+
 def test_measure_fails_without_measured_files(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
