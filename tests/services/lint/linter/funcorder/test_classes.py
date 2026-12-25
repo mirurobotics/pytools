@@ -23,7 +23,7 @@ from m import dec
 V = 1
 class A:
     a: Opt[V]
-    b: Callable[[V], tuple[V]]
+    b: t.Callable[[V], tuple[V]]
 class B(V): pass
 class C:
     c = V.x

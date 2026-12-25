@@ -69,6 +69,15 @@ def test_declared_names_gives_each_kind_in_line_order(parse: Parse) -> None:
     ]
 
 
+def test_declared_names_binds_dict_comp_walrus_outside(parse: Parse) -> None:
+    file = parse("{(first := item): (second := item) for item in items}\n")
+    assert {name.text: name.kind for name in names.declared_names(file)} == {
+        "first": names.NameKind.MODULE_VAR,
+        "second": names.NameKind.MODULE_VAR,
+        "item": names.NameKind.LOCAL_VAR,
+    }
+
+
 @pytest.mark.parametrize(
     ("source", "line", "last_line"),
     [
