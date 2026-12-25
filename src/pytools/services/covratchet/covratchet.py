@@ -5,7 +5,7 @@ from pytools.services.pytestcov.pytestcov import ModuleCoverage, write_threshold
 
 
 @dataclass(frozen=True)
-class _New:
+class _NoCovgate:
     actual: float
 
 
@@ -21,7 +21,7 @@ class _Kept:
     minimum: float
 
 
-type _Outcome = _New | _Raised | _Kept
+type _Outcome = _NoCovgate | _Raised | _Kept
 
 
 def run_covratchet(modules: list[ModuleCoverage]) -> None:
@@ -29,7 +29,7 @@ def run_covratchet(modules: list[ModuleCoverage]) -> None:
     updated = 0
     for module in modules:
         outcome = _outcome_of(module)
-        if isinstance(outcome, _New | _Raised):
+        if isinstance(outcome, _Raised):
             write_threshold(module.covgate_file, outcome.actual)
             updated += 1
         write_line(_outcome_line(module.name, outcome))
@@ -39,7 +39,7 @@ def run_covratchet(modules: list[ModuleCoverage]) -> None:
 def _outcome_of(module: ModuleCoverage) -> _Outcome:
     actual = module.coverage
     if module.threshold is None:
-        return _New(actual)
+        return _NoCovgate(actual)
     minimum = module.threshold
     if actual > minimum:
         return _Raised(actual, minimum)
@@ -48,8 +48,8 @@ def _outcome_of(module: ModuleCoverage) -> _Outcome:
 
 def _outcome_line(name: str, outcome: _Outcome) -> str:
     match outcome:
-        case _New(actual):
-            return f"🆕 {name}: {actual}%"
+        case _NoCovgate(actual):
+            return f"─  {name}: {actual}% (no .covgate)"
         case _Raised(actual, minimum):
             return f"⬆️  {name}: {minimum}% → {actual}%"
         case _Kept(actual, minimum):
