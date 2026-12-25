@@ -78,7 +78,11 @@ def test_covgate_checks_listed_covgates_against_base(
     monkeypatch.setenv("COVERAGE_BASE", "main")
     args = _parse(["covgate"])
     args.handler(args)
-    assert service_calls[0] == ("covbase", Path.cwd(), "main", covgates)
+    policy = CoveragePolicy(80.0, {}, frozenset({listed}))
+    assert service_calls == [
+        ("covbase", Path.cwd(), "main", covgates),
+        ("covgate", _measured(), policy, CovgateOptions()),
+    ]
 
 
 def test_covgate_skips_empty_base(
