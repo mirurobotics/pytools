@@ -83,7 +83,7 @@ def test_covratchet_handler_runs_covratchet(service_calls: list[Call]) -> None:
 
 
 def _policy() -> CoveragePolicy:
-    return CoveragePolicy(90.0, {}, {})
+    return CoveragePolicy(90.0, {}, frozenset())
 
 
 def test_coverage_handler_exits_on_coverage_error(

@@ -16,28 +16,15 @@ class CovgateOptions:
 
 
 @dataclass(frozen=True)
-class _Requirement:
-    minimum: float
-    module_setting: str | None
-
-
-@dataclass(frozen=True)
 class _Exempt:
     actual: float
     reason: str
 
 
 @dataclass(frozen=True)
-class _LowCovgate:
+class _Misconfigured:
     actual: float
-    minimum: float
-    min_coverage: float
-
-
-@dataclass(frozen=True)
-class _Recovered:
-    actual: float
-    min_coverage: float
+    problem: str
 
 
 @dataclass(frozen=True)
@@ -52,7 +39,6 @@ class _Loose:
     minimum: float
     gap: float
     at_least: float
-    module_setting: str
 
 
 @dataclass(frozen=True)
@@ -61,7 +47,7 @@ class _Meets:
     minimum: float
 
 
-type _Status = _Exempt | _LowCovgate | _Recovered | _Below | _Loose | _Meets
+type _Status = _Exempt | _Misconfigured | _Below | _Loose | _Meets
 
 
 def run_covgate(
@@ -91,35 +77,36 @@ def _status_of(
     module: ModuleCoverage, policy: CoveragePolicy, opts: CovgateOptions
 ) -> _Status:
     actual = module.coverage
+    problem = _problem_of(module, policy)
+    if problem is not None:
+        return _Misconfigured(actual, problem)
     if module.name in policy.exempt:
         return _Exempt(actual, policy.exempt[module.name])
-    if module.threshold is not None and module.threshold < policy.min_coverage:
-        return _LowCovgate(actual, module.threshold, policy.min_coverage)
-    if module.name in policy.below_min and actual >= policy.min_coverage:
-        return _Recovered(actual, policy.min_coverage)
-    required = _requirement_of(module, policy)
-    return _compare(actual, required, opts)
-
-
-def _requirement_of(module: ModuleCoverage, policy: CoveragePolicy) -> _Requirement:
-    if module.threshold is not None:
-        return _Requirement(module.threshold, ".covgate")
-    if module.name in policy.below_min:
-        return _Requirement(policy.below_min[module.name], f"its {BELOW_MIN_KEY} score")
-    return _Requirement(policy.min_coverage, None)
-
-
-def _compare(actual: float, required: _Requirement, opts: CovgateOptions) -> _Status:
-    minimum = required.minimum
+    minimum = policy.min_coverage if module.threshold is None else module.threshold
     if actual < minimum:
         return _Below(actual, minimum)
-    if required.module_setting is None or not opts.tightness:
-        return _Meets(actual, minimum)
-    if _is_loose(actual, minimum, opts.tightness_tolerance):
+    checks_tightness = module.threshold is not None and opts.tightness
+    if checks_tightness and _is_loose(actual, minimum, opts.tightness_tolerance):
         gap = round(actual - minimum, 2)
         at_least = _tight_minimum(actual, opts.tightness_tolerance)
-        return _Loose(actual, minimum, gap, at_least, required.module_setting)
+        return _Loose(actual, minimum, gap, at_least)
     return _Meets(actual, minimum)
+
+
+def _problem_of(module: ModuleCoverage, policy: CoveragePolicy) -> str | None:
+    is_listed = module.name in policy.below_min
+    if module.name in policy.exempt:
+        return None if module.threshold is None else "exempt; delete its .covgate"
+    if is_listed and module.coverage >= policy.min_coverage:
+        return f"reached {policy.min_coverage}%; remove it from {BELOW_MIN_KEY}"
+    if is_listed and module.threshold is None:
+        return f"in {BELOW_MIN_KEY} without a .covgate; add one with its coverage"
+    if is_listed or module.threshold is None or module.threshold >= policy.min_coverage:
+        return None
+    return (
+        f".covgate {module.threshold}% is below the repository minimum"
+        f" {policy.min_coverage}%; raise or delete it"
+    )
 
 
 def _tight_minimum(actual: float, tolerance: float) -> float:
@@ -137,27 +124,19 @@ def _status_line(name: str, status: _Status) -> str:
     match status:
         case _Exempt(actual, reason):
             return f"─  {name}: {actual}% (exempt: {reason})"
-        case _LowCovgate(actual, minimum, min_coverage):
-            return (
-                f"❌ {name}: {actual}% (.covgate {minimum}% is below the repository"
-                f" minimum {min_coverage}%; raise or delete .covgate)"
-            )
-        case _Recovered(actual, min_coverage):
-            return (
-                f"❌ {name}: {actual}% (reached the repository minimum"
-                f" {min_coverage}%; remove it from {BELOW_MIN_KEY})"
-            )
+        case _Misconfigured(actual, problem):
+            return f"❌ {name}: {actual}% ({problem})"
         case _Below(actual, minimum):
             return f"❌ {name}: {actual}% (requires {minimum}%)"
-        case _Loose(actual, minimum, gap, at_least, module_setting):
+        case _Loose(actual, minimum, gap, at_least):
             return (
                 f"❌ {name}: {actual}% (requires {minimum}%; loose: required lags"
-                f" actual by {gap}pp; update {module_setting} to >= {at_least})"
+                f" actual by {gap}pp; update .covgate to >= {at_least})"
             )
         case _Meets(actual, minimum):
             return f"✅ {name}: {actual}% (requires {minimum}%)"
 
 
 def _stale_entries(modules: list[ModuleCoverage], policy: CoveragePolicy) -> list[str]:
-    listed = policy.exempt.keys() | policy.below_min.keys()
+    listed = policy.exempt.keys() | policy.below_min
     return sorted(listed - {module.name for module in modules})

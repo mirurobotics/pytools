@@ -40,10 +40,10 @@ def run_covratchet(modules: list[ModuleCoverage], policy: CoveragePolicy) -> Non
 def _outcome_of(module: ModuleCoverage, policy: CoveragePolicy) -> _Outcome:
     actual = module.coverage
     minimum = module.threshold
-    if module.name in policy.exempt or actual < policy.min_coverage:
+    if module.name in policy.exempt:
         return _Kept(actual, minimum)
     if minimum is None:
-        return _New(actual)
+        return _New(actual) if actual >= policy.min_coverage else _Kept(actual, None)
     if actual > minimum:
         return _Raised(actual, minimum)
     return _Kept(actual, minimum)

@@ -11,7 +11,7 @@ from pytools.services.pytestcov.pytestcov import CoverageError
 
 
 def test_load_policy_defaults_without_file(tmp_path: Path) -> None:
-    assert load_policy(tmp_path) == CoveragePolicy(80.0, {}, {})
+    assert load_policy(tmp_path) == CoveragePolicy(80.0, {}, frozenset())
 
 
 def test_load_policy_rejects_unreadable_file(tmp_path: Path) -> None:
@@ -22,14 +22,13 @@ def test_load_policy_rejects_unreadable_file(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("minimum", [80, 100.0])
 def test_parse_policy_reads_every_key(minimum: float) -> None:
-    score = minimum - 0.01
     text = (
         f"min_coverage = {minimum}\n"
+        'coverage_below_min = ["app", "app/nested"]\n'
         '[coverage_exempt]\ngen = "generated"\n'
-        f'[coverage_below_min]\napp = 0\n"app/nested" = {score}\n'
     )
     assert parse_policy(text) == CoveragePolicy(
-        float(minimum), {"gen": "generated"}, {"app": 0.0, "app/nested": score}
+        float(minimum), {"gen": "generated"}, frozenset({"app", "app/nested"})
     )
 
 
@@ -45,10 +44,11 @@ def test_parse_policy_reads_every_key(minimum: float) -> None:
         pytest.param("coverage_exempt = ['app']", id="exempt not a table"),
         pytest.param("coverage_exempt.app = 1", id="reason not a string"),
         pytest.param("coverage_exempt.app = ' '", id="blank reason"),
-        pytest.param("coverage_below_min.app = '60'", id="score not a number"),
-        pytest.param("coverage_below_min.app = -0.01", id="score below 0"),
-        pytest.param("min_coverage = 90\ncoverage_below_min.app = 90", id="at minimum"),
-        pytest.param("coverage_exempt.a = 'x'\ncoverage_below_min.a = 1", id="in both"),
+        pytest.param("coverage_below_min = 'app'", id="list not a list"),
+        pytest.param("coverage_below_min = [1]", id="listed not a string"),
+        pytest.param(
+            "coverage_below_min = ['app']\ncoverage_exempt.app = 'x'", id="in both"
+        ),
     ],
 )
 def test_parse_policy_rejects_invalid_config(text: str) -> None:

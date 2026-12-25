@@ -17,7 +17,7 @@ _LOWEST_MIN_COVERAGE: Final = 80.0
 class CoveragePolicy:
     min_coverage: float
     exempt: Mapping[str, str]
-    below_min: Mapping[str, float]
+    below_min: frozenset[str]
 
 
 def load_policy(root: Path) -> CoveragePolicy:
@@ -40,8 +40,8 @@ def parse_policy(text: str) -> CoveragePolicy:
         raise CoverageError(f"{POLICY_FILE}: unknown keys: {', '.join(unknown)}")
     min_coverage = _parse_min_coverage(raw)
     exempt = _parse_exempt(raw)
-    below_min = _parse_below_min(raw, min_coverage)
-    in_both = sorted(exempt.keys() & below_min.keys())
+    below_min = _parse_below_min(raw)
+    in_both = sorted(exempt.keys() & below_min)
     if in_both:
         raise CoverageError(
             f"{POLICY_FILE}: in both {_EXEMPT_KEY} and {BELOW_MIN_KEY}: "
@@ -52,48 +52,30 @@ def parse_policy(text: str) -> CoveragePolicy:
 
 def _parse_min_coverage(raw: dict[str, object]) -> float:
     value = raw.get(_MIN_COVERAGE_KEY, _LOWEST_MIN_COVERAGE)
-    minimum = _parse_number(_MIN_COVERAGE_KEY, value)
-    if not _LOWEST_MIN_COVERAGE <= minimum <= 100:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise CoverageError(f"{POLICY_FILE}: {_MIN_COVERAGE_KEY} must be a number")
+    if not _LOWEST_MIN_COVERAGE <= value <= 100:
         raise CoverageError(
             f"{POLICY_FILE}: {_MIN_COVERAGE_KEY} must be between "
-            f"{_LOWEST_MIN_COVERAGE} and 100, got {minimum}"
+            f"{_LOWEST_MIN_COVERAGE} and 100, got {value}"
         )
-    return minimum
+    return float(value)
 
 
 def _parse_exempt(raw: dict[str, object]) -> dict[str, str]:
-    exempt: dict[str, str] = {}
-    for name, reason in _parse_table(raw, _EXEMPT_KEY).items():
+    exempt = raw.get(_EXEMPT_KEY, {})
+    if not isinstance(exempt, dict):
+        raise CoverageError(f"{POLICY_FILE}: {_EXEMPT_KEY} must be a table")
+    for name, reason in exempt.items():
         if not isinstance(reason, str) or not reason.strip():
             raise CoverageError(
                 f'{POLICY_FILE}: {_EXEMPT_KEY}."{name}" must be a non-empty reason'
             )
-        exempt[name] = reason
     return exempt
 
 
-def _parse_below_min(raw: dict[str, object], min_coverage: float) -> dict[str, float]:
-    below_min: dict[str, float] = {}
-    for name, value in _parse_table(raw, BELOW_MIN_KEY).items():
-        key = f'{BELOW_MIN_KEY}."{name}"'
-        score = _parse_number(key, value)
-        if not 0 <= score < min_coverage:
-            raise CoverageError(
-                f"{POLICY_FILE}: {key} must be at least 0 and below "
-                f"{_MIN_COVERAGE_KEY} ({min_coverage}), got {score}"
-            )
-        below_min[name] = score
-    return below_min
-
-
-def _parse_table(raw: dict[str, object], key: str) -> dict[str, object]:
-    table = raw.get(key, {})
-    if not isinstance(table, dict):
-        raise CoverageError(f"{POLICY_FILE}: {key} must be a table")
-    return table
-
-
-def _parse_number(key: str, value: object) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise CoverageError(f"{POLICY_FILE}: {key} must be a number, got {value!r}")
-    return float(value)
+def _parse_below_min(raw: dict[str, object]) -> frozenset[str]:
+    names = raw.get(BELOW_MIN_KEY, [])
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        raise CoverageError(f"{POLICY_FILE}: {BELOW_MIN_KEY} must be a list of modules")
+    return frozenset(names)

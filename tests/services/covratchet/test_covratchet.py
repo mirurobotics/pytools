@@ -60,14 +60,18 @@ def test_run_covratchet_writes_new_covgate(
 
 
 @pytest.mark.parametrize(
-    ("name", "coverage"),
+    ("name", "coverage", "text"),
     [
-        pytest.param("app", 89.99, id="below minimum"),
-        pytest.param("gen", 95.5, id="exempt"),
+        pytest.param("app", 89.99, "89.99\n", id="below minimum"),
+        pytest.param("gen", 95.5, "50\n", id="exempt"),
     ],
 )
-def test_run_covratchet_skips_ineligible_module(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, coverage: float
+def test_run_covratchet_creates_no_ineligible_covgate(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    coverage: float,
+    text: str,
 ) -> None:
     old_file = tmp_path / ".covgate"
     old_file.write_text("50\n")
@@ -75,7 +79,7 @@ def test_run_covratchet_skips_ineligible_module(
     new = replace(old, covgate_file=tmp_path / "new.covgate", threshold=None)
     out = _ratchet([old, new], capsys)
     assert not new.covgate_file.exists()
-    assert old_file.read_text() == "50\n"
+    assert old_file.read_text() == text
     assert f"─  {name}: {coverage}% (no .covgate)" in out
 
 
@@ -105,4 +109,4 @@ def _module(
 
 
 def _policy() -> CoveragePolicy:
-    return CoveragePolicy(90.0, {"gen": "generated"}, {})
+    return CoveragePolicy(90.0, {"gen": "generated"}, frozenset({"app"}))

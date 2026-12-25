@@ -20,16 +20,17 @@ _COVGATE_DESCRIPTION: Final = (
     "minimum. A module is a directory under src with measured .py files, and its "
     "coverage counts only the files directly in it. The repository minimum is "
     "min_coverage in pytools.toml, 80 by default and never lower; a .covgate file "
-    "can only raise a module's. [coverage_exempt] there maps unchecked modules to a "
-    "reason, and [coverage_below_min] maps modules still below the minimum to their "
-    "current score. Entries that no longer apply fail. Unless --no-tightness is "
-    "set, it also fails when a .covgate minimum or listed score lags too far."
+    "can raise a module's. A .covgate under the minimum is allowed only for modules "
+    "in the coverage_below_min list there, until they reach it. [coverage_exempt] "
+    "maps modules that can't be tested to the reason. Unless --no-tightness is set, "
+    "it also fails when a .covgate minimum lags coverage by more than "
+    "--tightness-tolerance."
 )
 _COVRATCHET_DESCRIPTION: Final = (
     "Run the test suite once with coverage and raise each module's .covgate "
     "minimum to its measured coverage, rounded down to two decimals, writing a "
-    ".covgate for modules without one. Never lowers a minimum, or writes one for "
-    "an exempt module or below the repository minimum."
+    ".covgate for modules without one that meet the repository minimum. Never "
+    "lowers a minimum, and skips exempt modules."
 )
 
 
@@ -56,13 +57,13 @@ def _bind_covgate_flags(parser: argparse.ArgumentParser) -> None:
         "--tightness",
         action=argparse.BooleanOptionalAction,
         default=CovgateOptions.tightness,
-        help="fail when a module's own minimum lags coverage beyond the tolerance",
+        help="fail when a .covgate minimum lags coverage by more than the tolerance",
     )
     parser.add_argument(
         "--tightness-tolerance",
         type=_parse_percent,
         default=CovgateOptions.tightness_tolerance,
-        help="max gap in percentage points between coverage and a module's own minimum",
+        help="max gap in percentage points between coverage and a .covgate minimum",
     )
 
 
