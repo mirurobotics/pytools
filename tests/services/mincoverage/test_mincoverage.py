@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from pytools.services.covpolicy.covpolicy import load_min_coverage
+from pytools.services.mincoverage.mincoverage import load_min_coverage
 from pytools.services.pytestcov.pytestcov import CoverageError
 
 

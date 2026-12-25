@@ -75,13 +75,20 @@ def test_run_covgate_applies_repository_minimum(
     assert f"app: {coverage}% (requires 90.0%)" in out
 
 
+@pytest.mark.parametrize(
+    "coverage",
+    [
+        pytest.param(95.0, id="coverage above repository"),
+        pytest.param(89.99, id="coverage below repository"),
+    ],
+)
 def test_run_covgate_fails_covgate_below_repository(
-    capsys: pytest.CaptureFixture[str],
+    capsys: pytest.CaptureFixture[str], coverage: float
 ) -> None:
-    passed = run_covgate([_module(89.99, 95.0)], 90.0, CovgateOptions())
+    passed = run_covgate([_module(89.99, coverage)], 90.0, CovgateOptions())
     out = capsys.readouterr().out
     assert not passed
-    assert "❌ app: 95.0% (.covgate 89.99% is below the repository" in out
+    assert f"❌ app: {coverage}% (.covgate 89.99% is below the repository" in out
 
 
 def test_run_covgate_fails_module_with_loose_minimum(

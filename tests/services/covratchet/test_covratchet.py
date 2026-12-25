@@ -23,6 +23,14 @@ def test_run_covratchet_raises_minimum_below_coverage(
     assert "Done. Updated: 1, Unchanged: 0" in out
 
 
+def test_run_covratchet_raises_low_covgate(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    covgate_file = _write_covgate(tmp_path, "50\n")
+    _ratchet([_module(covgate_file, 50.0, 89.99)], capsys)
+    assert covgate_file.read_text() == "89.99\n"
+
+
 def test_run_covratchet_keeps_minimum_above_coverage(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -57,7 +65,7 @@ def test_run_covratchet_writes_new_covgate(
     assert "Done. Updated: 1, Unchanged: 0" in out
 
 
-def test_run_covratchet_creates_no_covgate_below_minimum(
+def test_run_covratchet_writes_none_below_minimum(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     covgate_file = tmp_path / ".covgate"

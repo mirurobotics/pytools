@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Final
 
 from pytools.services.covgate.covgate import CovgateOptions, run_covgate
-from pytools.services.covpolicy.covpolicy import load_min_coverage
 from pytools.services.covratchet.covratchet import run_covratchet
+from pytools.services.mincoverage.mincoverage import load_min_coverage
 from pytools.services.output.output import write_line
 from pytools.services.pytestcov.pytestcov import (
     CoverageError,
