@@ -6,22 +6,25 @@ import pytest
 from pytools.commands import coverage
 from pytools.commands.coverage import add_coverage_commands
 from pytools.services.covgate.covgate import CovgateOptions
+from pytools.services.covpolicy.covpolicy import CoveragePolicy
 from pytools.services.pytestcov.pytestcov import CoverageError, ModuleCoverage
 
-type Call = tuple[str, list[ModuleCoverage], CovgateOptions | None]
+type Call = tuple[object, ...]
 
 
 @pytest.fixture
-def service_calls(monkeypatch: pytest.MonkeyPatch) -> list[Call]:
+def service_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[Call]:
     calls: list[Call] = []
 
-    def run_covgate(modules: list[ModuleCoverage], opts: CovgateOptions) -> bool:
-        calls.append(("covgate", modules, opts))
+    def run_covgate(*args: object) -> bool:
+        calls.append(("covgate", *args))
         return True
 
     def run_covratchet(modules: list[ModuleCoverage]) -> None:
         calls.append(("covratchet", modules, None))
 
+    (tmp_path / "pytools.toml").write_text("min_coverage = 90")
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(coverage, "measure", _measure)
     monkeypatch.setattr(coverage, "run_covgate", run_covgate)
     monkeypatch.setattr(coverage, "run_covratchet", run_covratchet)
@@ -33,7 +36,7 @@ def test_covgate_handler_passes_default_options(
 ) -> None:
     args = _parse(["covgate"])
     args.handler(args)
-    assert service_calls == [("covgate", _measured(), CovgateOptions())]
+    assert service_calls == [("covgate", _measured(), _policy(), CovgateOptions())]
 
 
 def test_covgate_handler_passes_flag_options(
@@ -42,33 +45,30 @@ def test_covgate_handler_passes_flag_options(
     args = _parse(
         [
             "covgate",
-            "--default-threshold",
-            "70",
             "--no-tightness",
             "--tightness-tolerance",
             "1.5",
         ]
     )
     args.handler(args)
-    opts = CovgateOptions(
-        default_threshold=70.0, tightness=False, tightness_tolerance=1.5
-    )
-    assert service_calls == [("covgate", _measured(), opts)]
+    opts = CovgateOptions(tightness=False, tightness_tolerance=1.5)
+    assert service_calls == [("covgate", _measured(), _policy(), opts)]
+
+
+def _policy() -> CoveragePolicy:
+    return CoveragePolicy(90.0, {}, {})
 
 
 @pytest.mark.parametrize("raw", ["0", "100"])
 def test_covgate_accepts_percent_bounds(raw: str) -> None:
-    args = _parse(["covgate", "--default-threshold", raw])
-    assert args.default_threshold == float(raw)
+    args = _parse(["covgate", "--tightness-tolerance", raw])
+    assert args.tightness_tolerance == float(raw)
 
 
 @pytest.mark.parametrize(
     ("flag", "raw"),
     [
-        pytest.param("--default-threshold", "abc", id="not a number"),
-        pytest.param("--default-threshold", "-1", id="below 0"),
-        pytest.param("--default-threshold", "100.01", id="above 100"),
-        pytest.param("--default-threshold", "nan", id="nan"),
+        pytest.param("--tightness-tolerance", "nan", id="tolerance nan"),
         pytest.param("--tightness-tolerance", "abc", id="tolerance not a number"),
         pytest.param("--tightness-tolerance", "-1", id="tolerance below 0"),
         pytest.param("--tightness-tolerance", "100.01", id="tolerance above 100"),
@@ -102,6 +102,15 @@ def _fail_measure(_root: Path) -> list[ModuleCoverage]:
     raise CoverageError
 
 
+def test_covgate_rejects_bad_policy(measured_roots: list[Path], tmp_path: Path) -> None:
+    (tmp_path / "pytools.toml").write_text("min_coverage = 70")
+    args = _parse(["covgate"])
+    with pytest.raises(SystemExit) as excinfo:
+        args.handler(args)
+    assert isinstance(excinfo.value.__cause__, CoverageError)
+    assert measured_roots == []
+
+
 def test_covratchet_handler_exits_on_write_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -119,7 +128,7 @@ def _fail_ratchet(_modules: list[ModuleCoverage]) -> None:
 
 def test_covgate_handler_exits_below_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(coverage, "measure", _measure)
-    monkeypatch.setattr(coverage, "run_covgate", lambda _modules, _opts: False)
+    monkeypatch.setattr(coverage, "run_covgate", lambda *_args: False)
     args = _parse(["covgate"])
     with pytest.raises(SystemExit) as excinfo:
         args.handler(args)

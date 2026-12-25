@@ -47,14 +47,14 @@ def _write_covgate(directory: Path, content: str) -> Path:
     return covgate_file
 
 
-def test_run_covratchet_writes_new_covgate(
+def test_run_covratchet_skips_missing_covgate(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     covgate_file = tmp_path / ".covgate"
     out = _ratchet([_module(covgate_file, None, 40.0)], capsys)
-    assert covgate_file.read_text() == "40.0\n"
-    assert "🆕 app: 40.0%" in out
-    assert "Done. Updated: 1, Unchanged: 0" in out
+    assert not covgate_file.exists()
+    assert "─  app: 40.0% (no .covgate)" in out
+    assert "Done. Updated: 0, Unchanged: 1" in out
 
 
 def _ratchet(modules: list[ModuleCoverage], capsys: pytest.CaptureFixture[str]) -> str:
