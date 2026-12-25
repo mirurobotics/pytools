@@ -90,10 +90,6 @@ def test_run_covratchet_fails_on_unwritable_covgate(
     assert "Done." not in capsys.readouterr().out
 
 
-def _policy() -> CoveragePolicy:
-    return CoveragePolicy(80.0, {"gen": "generated"}, {})
-
-
 def _module(
     covgate_file: Path, threshold: float | None, coverage: float
 ) -> ModuleCoverage:
@@ -103,3 +99,7 @@ def _module(
         threshold=threshold,
         coverage=coverage,
     )
+
+
+def _policy() -> CoveragePolicy:
+    return CoveragePolicy(80.0, {"gen": "generated"}, {})
