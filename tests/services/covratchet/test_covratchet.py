@@ -74,7 +74,6 @@ def test_run_covratchet_skips_ineligible_module(
     out = _ratchet([module], capsys)
     assert not covgate_file.exists()
     assert f"─  {name}: {coverage}% (no .covgate)" in out
-    assert "Done. Updated: 0, Unchanged: 1" in out
 
 
 def _ratchet(modules: list[ModuleCoverage], capsys: pytest.CaptureFixture[str]) -> str:

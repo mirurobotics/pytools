@@ -11,11 +11,6 @@ class _New:
 
 
 @dataclass(frozen=True)
-class _NoCovgate:
-    actual: float
-
-
-@dataclass(frozen=True)
 class _Raised:
     actual: float
     minimum: float
@@ -24,10 +19,10 @@ class _Raised:
 @dataclass(frozen=True)
 class _Kept:
     actual: float
-    minimum: float
+    minimum: float | None
 
 
-type _Outcome = _New | _NoCovgate | _Raised | _Kept
+type _Outcome = _New | _Raised | _Kept
 
 
 def run_covratchet(modules: list[ModuleCoverage], policy: CoveragePolicy) -> None:
@@ -45,9 +40,8 @@ def run_covratchet(modules: list[ModuleCoverage], policy: CoveragePolicy) -> Non
 def _outcome_of(module: ModuleCoverage, policy: CoveragePolicy) -> _Outcome:
     actual = module.coverage
     minimum = module.threshold
-    is_exempt = module.name in policy.exempt
-    if is_exempt or actual < policy.min_coverage:
-        return _NoCovgate(actual) if minimum is None else _Kept(actual, minimum)
+    if module.name in policy.exempt or actual < policy.min_coverage:
+        return _Kept(actual, minimum)
     if minimum is None:
         return _New(actual)
     if actual > minimum:
@@ -59,9 +53,9 @@ def _outcome_line(name: str, outcome: _Outcome) -> str:
     match outcome:
         case _New(actual):
             return f"🆕 {name}: {actual}%"
-        case _NoCovgate(actual):
-            return f"─  {name}: {actual}% (no .covgate)"
         case _Raised(actual, minimum):
             return f"⬆️  {name}: {minimum}% → {actual}%"
+        case _Kept(actual, None):
+            return f"─  {name}: {actual}% (no .covgate)"
         case _Kept(actual, minimum):
             return f"─  {name}: {actual}% (threshold: {minimum}%)"

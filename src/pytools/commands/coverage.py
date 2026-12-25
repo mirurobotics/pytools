@@ -44,13 +44,13 @@ def add_coverage_commands(
         description=_COVGATE_DESCRIPTION,
     )
     _bind_covgate_flags(covgate)
-    covgate.set_defaults(handler=_run, run_coverage=_check_gate)
+    covgate.set_defaults(handler=_run, on_coverage=_check_gate)
     covratchet = commands.add_parser(
         "covratchet",
         help="Raise .covgate thresholds to current coverage, never lowering them",
         description=_COVRATCHET_DESCRIPTION,
     )
-    covratchet.set_defaults(handler=_run, run_coverage=_ratchet)
+    covratchet.set_defaults(handler=_run, on_coverage=_ratchet)
 
 
 def _bind_covgate_flags(parser: argparse.ArgumentParser) -> None:
@@ -82,7 +82,7 @@ def _parse_percent(raw: str) -> float:
 
 def _run(args: argparse.Namespace) -> None:
     try:
-        args.run_coverage(args)
+        args.on_coverage(args)
     except CoverageError as err:
         raise SystemExit(str(err)) from err
 
