@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+_GENERATED_LINE: Final = r"# Code generated .* DO NOT EDIT\."
 SRC_DIR: Final = "src"
 COVGATE_FILE: Final = ".covgate"
-_GENERATED_LINE: Final = r"# Code generated .* DO NOT EDIT\."
 
 
 class CoverageError(Exception):
