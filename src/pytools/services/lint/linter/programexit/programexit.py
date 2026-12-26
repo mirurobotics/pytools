@@ -8,7 +8,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     Rule,
     walk_outside,
 )
-from pytools.services.lint.linter.analysis.names import unbound_builtins
+from pytools.services.lint.linter.analysis.names import alias_name, unbound_builtins
 from pytools.services.lint.linter.analysis.nolint import has_nolint_at_or_above
 
 _EXIT_FUNCS: Final = frozenset({"sys.exit", "os._exit", "os.abort", "exit", "quit"})
@@ -51,7 +51,7 @@ def _imported_names(tree: ast.Module) -> dict[str, str]:
 
 def _module_names(node: ast.Import) -> dict[str, str]:
     renamed = {alias.asname: alias.name for alias in node.names if alias.asname}
-    plain = [alias.name.split(".")[0] for alias in node.names if not alias.asname]
+    plain = [alias_name(alias) for alias in node.names if not alias.asname]
     return renamed | {name: name for name in plain}
 
 
