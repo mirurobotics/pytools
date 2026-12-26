@@ -8,7 +8,7 @@ from pytools.services.lint.linter.analysis.analysis import (
     Rule,
     walk_outside,
 )
-from pytools.services.lint.linter.analysis.names import declared_names
+from pytools.services.lint.linter.analysis.names import unbound_builtins
 from pytools.services.lint.linter.analysis.nolint import has_nolint_at_or_above
 
 _EXIT_FUNCS: Final = frozenset({"sys.exit", "os._exit", "os.abort", "exit", "quit"})
@@ -19,7 +19,8 @@ _BUILTINS: Final = frozenset({"exit", "quit", _EXIT_ERROR})
 def check(file: CheckInput) -> list[Diagnostic]:
     if _is_test_file(Path(file.path)):
         return []
-    full_names = _builtin_names(file) | _imported_names(file.tree)
+    builtins = {name: name for name in unbound_builtins(file, _BUILTINS)}
+    full_names = builtins | _imported_names(file.tree)
     return [
         Diagnostic(
             file.path,
@@ -36,11 +37,6 @@ def check(file: CheckInput) -> list[Diagnostic]:
 
 def _is_test_file(path: Path) -> bool:
     return "tests" in path.parent.parts or path.name.startswith("test_")
-
-
-def _builtin_names(file: CheckInput) -> dict[str, str]:
-    declared = {name.text for name in declared_names(file)}
-    return {name: name for name in _BUILTINS - declared}
 
 
 def _imported_names(tree: ast.Module) -> dict[str, str]:
