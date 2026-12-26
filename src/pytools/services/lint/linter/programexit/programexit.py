@@ -58,7 +58,8 @@ def _module_names(node: ast.Import) -> dict[str, str]:
 def _member_names(node: ast.ImportFrom) -> dict[str, str]:
     module = "." * node.level + (node.module or "")
     return {
-        alias.asname or alias.name: f"{module}.{alias.name}" for alias in node.names
+        alias.asname or alias.name: _qualified(module, alias.name)
+        for alias in node.names
     }
 
 
@@ -100,9 +101,13 @@ def _full_name(expr: ast.expr | None, full_names: dict[str, str]) -> str | None:
         case ast.Name(id=name):
             return full_names.get(name)
         case ast.Attribute(value=ast.Name(id=name), attr=attr) if name in full_names:
-            return f"{full_names[name]}.{attr}"
+            return _qualified(full_names[name], attr)
         case _:
             return None
+
+
+def _qualified(module: str, name: str) -> str:
+    return name if module == "builtins" else f"{module}.{name}"
 
 
 def _has_nolint(file: CheckInput, node: ast.Call | ast.Raise) -> bool:

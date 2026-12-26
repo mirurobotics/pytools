@@ -37,6 +37,8 @@ class Store:
         pytest.param("import os.path; os.abort()\n", "os.abort", id="os-abort"),
         pytest.param("exit(1)\n", "exit", id="builtin-exit"),
         pytest.param("quit()\n", "quit", id="builtin-quit"),
+        pytest.param("from builtins import quit; quit()\n", "quit", id="from-builtins"),
+        pytest.param("import builtins; builtins.exit()\n", "exit", id="builtins-attr"),
         pytest.param("raise SystemExit\n", "SystemExit", id="raise-class"),
         pytest.param("raise SystemExit('x')\n", "SystemExit", id="raise-instance"),
         pytest.param("if debug: exit()\n", "exit", id="other-if"),
