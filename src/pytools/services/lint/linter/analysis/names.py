@@ -37,6 +37,17 @@ type _Nested = (
 type _Scope = ast.Module | _Nested
 
 
+def unbound_builtins(file: CheckInput, builtins: frozenset[str]) -> frozenset[str]:
+    """Return those of builtins that no name in file rebinds."""
+    imports = [
+        node
+        for node in ast.walk(file.tree)
+        if isinstance(node, ast.Import | ast.ImportFrom)
+    ]
+    bound = {name.text for name in declared_names(file)} | import_names(imports)
+    return builtins - bound
+
+
 class NameKind(Enum):
     """What a declared name refers to."""
 
@@ -58,17 +69,6 @@ class DeclaredName:
     last_line: int  # where a nolint may still sit, unless the name is a def or class
     kind: NameKind
     node: ast.AST
-
-
-def unbound_builtins(file: CheckInput, builtins: frozenset[str]) -> frozenset[str]:
-    """Return those of builtins that no name in file rebinds."""
-    imports = [
-        node
-        for node in ast.walk(file.tree)
-        if isinstance(node, ast.Import | ast.ImportFrom)
-    ]
-    bound = {name.text for name in declared_names(file)} | import_names(imports)
-    return builtins - bound
 
 
 def declared_names(file: CheckInput) -> list[DeclaredName]:
