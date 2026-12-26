@@ -55,6 +55,23 @@ def test_scopes_match_the_nested_scope_type() -> None:
     assert set(names.SCOPES) == set(nested)
 
 
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param("", True, id="unbound"),
+        pytest.param("def len(value): pass\n", False, id="def"),
+        pytest.param("len = count\n", False, id="assignment"),
+        pytest.param("def run(len): pass\n", False, id="parameter"),
+        pytest.param("from sizes import len\n", False, id="import"),
+    ],
+)
+def test_unbound_builtins_drops_rebound_names(
+    parse: Parse, source: str, expected: bool
+) -> None:
+    unbound = names.unbound_builtins(parse(source), frozenset({"len"}))
+    assert ("len" in unbound) == expected
+
+
 def test_declared_names_gives_each_kind_in_line_order(parse: Parse) -> None:
     found = [(name.text, name.kind) for name in names.declared_names(parse(_KINDS))]
     assert found == [

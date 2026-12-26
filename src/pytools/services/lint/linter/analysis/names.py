@@ -1,5 +1,5 @@
 import ast
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Final
@@ -35,6 +35,17 @@ type _Nested = (
     | ast.GeneratorExp
 )
 type _Scope = ast.Module | _Nested
+
+
+def unbound_builtins(file: CheckInput, builtins: frozenset[str]) -> frozenset[str]:
+    """Return those of builtins that no name in file rebinds."""
+    imports = [
+        node
+        for node in ast.walk(file.tree)
+        if isinstance(node, ast.Import | ast.ImportFrom)
+    ]
+    bound = {name.text for name in declared_names(file)} | import_names(imports)
+    return builtins - bound
 
 
 class NameKind(Enum):
@@ -183,6 +194,22 @@ def _scope_key(name: DeclaredName, declared: set[str]) -> ast.AST | str | None:
     if isinstance(name.node, _TYPE_PARAMS):
         return name.node
     return None if name.text in declared else name.text
+
+
+def import_names(nodes: Iterable[ast.AST]) -> frozenset[str]:
+    """Return the names imports among nodes bind, outside nested scopes."""
+    aliases = [
+        alias
+        for node in walk_outside(nodes, SCOPES)
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        for alias in node.names
+    ]
+    return frozenset(alias_name(alias) for alias in aliases)
+
+
+def alias_name(alias: ast.alias) -> str:
+    """Return the name an import alias binds."""
+    return alias.asname or alias.name.split(".")[0]
 
 
 def is_public_name(name: str) -> bool:

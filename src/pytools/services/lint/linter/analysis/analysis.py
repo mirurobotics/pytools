@@ -31,6 +31,7 @@ class Rule(StrEnum):
     PRIVDOC = "privdoc"
     GENERICNAME = "genericname"
     RETVALS = "retvals"
+    PROGRAMEXIT = "programexit"
 
 
 @dataclass(frozen=True)

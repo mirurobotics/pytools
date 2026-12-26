@@ -13,6 +13,7 @@ from pytools.services.lint.linter.analysis.analysis import (
 from pytools.services.lint.linter.analysis.names import (
     SCOPES,
     NameKind,
+    alias_name,
     binding,
     outer_parts,
     own_parts,
@@ -298,7 +299,7 @@ def bound_names(file: CheckInput, stmt: ast.stmt) -> frozenset[str]:
 def _bound_names(file: CheckInput, nodes: list[ast.AST]) -> frozenset[str]:
     found = [binding(file, node, NameKind.LOCAL_VAR) for node in nodes]
     aliases = [node for node in nodes if isinstance(node, ast.alias)]
-    imported = [alias.asname or alias.name.partition(".")[0] for alias in aliases]
+    imported = [alias_name(alias) for alias in aliases]
     names = {*imported, *(name.text for name in found if name is not None)}
     names.update(_deleted(nodes))
     declared = _declared(nodes, ast.Global) | _declared(nodes, ast.Nonlocal)

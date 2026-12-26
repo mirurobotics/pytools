@@ -123,20 +123,10 @@ def test_scope_imports_returns_imports_body_sees(
     assert scope_imports(file, cls, frozenset(outer)) == frozenset(expected)
 
 
-@pytest.mark.parametrize(
-    ("source", "expected"),
-    [
-        pytest.param("", True, id="unbound"),
-        pytest.param("def len(value): pass\n", False, id="def"),
-        pytest.param("len = count\n", False, id="assignment"),
-        pytest.param("def run(len): pass\n", False, id="parameter"),
-        pytest.param("from sizes import len\n", False, id="import"),
-    ],
-)
-def test_pure_builtins_drops_rebound_names(
-    parse: Parse, source: str, expected: bool
-) -> None:
-    assert ("len" in pure_builtins(parse(source))) == expected
+def test_pure_builtins_drops_rebound_names(parse: Parse) -> None:
+    pure = pure_builtins(parse("len = count\n"))
+    assert "min" in pure
+    assert "len" not in pure
 
 
 @pytest.mark.parametrize(

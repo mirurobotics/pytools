@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from pytools.services.output.output import write_line
-from pytools.services.pytestcov.pytestcov import ModuleCoverage
+from pytools.services.pytestcov.pytestcov import CoverageError, ModuleCoverage
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,7 @@ type _Status = _LowCovgate | _Below | _Loose | _Meets
 
 def run_covgate(
     modules: list[ModuleCoverage], min_coverage: float, opts: CovgateOptions
-) -> bool:
+) -> None:
     write_line(f"\nChecking per-module coverage (minimum: {min_coverage}%)...\n")
     has_failures = False
     for module in modules:
@@ -51,13 +51,11 @@ def run_covgate(
         write_line(_status_line(module.name, status))
     write_line("")
     if has_failures:
-        write_line(
+        raise CoverageError(
             "ERROR: One or more modules are below their minimum coverage"
             " or need their .covgate updated"
         )
-        return False
     write_line("✅ All modules meet minimum coverage requirement")
-    return True
 
 
 def _status_of(

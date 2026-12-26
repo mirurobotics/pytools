@@ -1,5 +1,4 @@
 import ast
-from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
 
@@ -7,13 +6,13 @@ from pytools.services.lint.linter.analysis.analysis import (
     CheckInput,
     Function,
     is_test_func,
-    walk_outside,
 )
 from pytools.services.lint.linter.analysis.names import (
-    SCOPES,
-    declared_names,
+    alias_name,
     first_bindings,
+    import_names,
     own_parts,
+    unbound_builtins,
 )
 
 _PURE_BUILTINS: Final = frozenset(
@@ -87,24 +86,7 @@ def scope_imports(
 
 def pure_builtins(file: CheckInput) -> frozenset[str]:
     """Return the pure builtins, such as len, that no name in file rebinds."""
-    imports = [
-        node
-        for node in ast.walk(file.tree)
-        if isinstance(node, ast.Import | ast.ImportFrom)
-    ]
-    bound = {name.text for name in declared_names(file)} | import_names(imports)
-    return _PURE_BUILTINS - bound
-
-
-def import_names(nodes: Iterable[ast.AST]) -> frozenset[str]:
-    """Return the names imports among nodes bind, outside nested scopes."""
-    aliases = [
-        alias
-        for node in walk_outside(nodes, SCOPES)
-        if isinstance(node, ast.Import | ast.ImportFrom)
-        for alias in node.names
-    ]
-    return frozenset(_alias_name(alias) for alias in aliases)
+    return unbound_builtins(file, _PURE_BUILTINS)
 
 
 def changed_names(node: ast.AST, pure: frozenset[str]) -> frozenset[str]:
@@ -133,16 +115,12 @@ def _own_names(node: ast.AST) -> list[str]:
     if isinstance(node, ast.Name):
         return [node.id]
     if isinstance(node, ast.alias):
-        return [_alias_name(node)]
+        return [alias_name(node)]
     if isinstance(node, _NAMED) and node.name:
         return [node.name]
     if isinstance(node, ast.MatchMapping) and node.rest:
         return [node.rest]
     return []
-
-
-def _alias_name(alias: ast.alias) -> str:
-    return alias.asname or alias.name.split(".")[0]
 
 
 def root_name(expr: ast.expr, bindings: Bindings) -> str | None:

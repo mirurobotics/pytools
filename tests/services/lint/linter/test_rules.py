@@ -30,6 +30,7 @@ def _documented():
     '''Documented.
     It is documented.
     '''
+exit()
 """
 _PACKAGE_DOC: Final = """\
 '''Doc.
@@ -59,7 +60,7 @@ def test_run_checks_honors_exclude(parse: Parse, exclude: frozenset[Rule]) -> No
 def _diagnostics() -> dict[Rule, Diagnostic]:
     return {
         Rule.FUNCLEN: Diagnostic("a.py", 1, "function f is 3 lines (limit 1)"),
-        Rule.FILELEN: Diagnostic("a.py", 1, "file is 14 lines (limit 1)"),
+        Rule.FILELEN: Diagnostic("a.py", 1, "file is 15 lines (limit 1)"),
         Rule.NESTDEPTH: Diagnostic(
             "a.py",
             3,
@@ -119,6 +120,12 @@ def _diagnostics() -> dict[Rule, Diagnostic]:
             10,
             "function _g returns several values;"
             " return one named type, such as a dataclass",
+        ),
+        Rule.PROGRAMEXIT: Diagnostic(
+            "a.py",
+            21,
+            "exit ends the program; raise an error or return an exit code,"
+            " since only the __main__ block may end the program",
         ),
     }
 

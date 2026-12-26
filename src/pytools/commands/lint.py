@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from typing import Final
 
-from pytools.services.lint.lint import LintError, LintOptions, run_lint
+from pytools.services.lint.lint import LintOptions, run_lint
 from pytools.services.lint.linter.analysis.analysis import Rule
 from pytools.services.lint.linter.rules import Config
 
@@ -116,10 +116,7 @@ def _parse_rule(raw: str) -> Rule:
 
 
 def _run(args: argparse.Namespace) -> None:
-    try:
-        run_lint(_lint_options(args))
-    except LintError as err:
-        raise SystemExit(str(err)) from err
+    run_lint(_lint_options(args))
 
 
 def _lint_options(args: argparse.Namespace) -> LintOptions:

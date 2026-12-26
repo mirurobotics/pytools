@@ -1,12 +1,19 @@
 import sys
 
 from pytools.commands.root import run
+from pytools.services.lint.lint import LintError
+from pytools.services.pytestcov.pytestcov import CoverageError
 
 
-def main() -> None:
+def main() -> int:
     """Run the pytools command line."""
-    run(sys.argv[1:])
+    try:
+        run(sys.argv[1:])
+    except (CoverageError, LintError) as err:
+        sys.stderr.write(f"{err}\n")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
