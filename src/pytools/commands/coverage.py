@@ -9,7 +9,6 @@ from pytools.services.covratchet.covratchet import run_covratchet
 from pytools.services.mincoverage.mincoverage import load_min_coverage
 from pytools.services.output.output import write_line
 from pytools.services.pytestcov.pytestcov import (
-    CoverageError,
     ModuleCoverage,
     is_percent,
     measure,
@@ -78,19 +77,15 @@ def _parse_percent(raw: str) -> float:
 
 
 def _run(args: argparse.Namespace) -> None:
-    try:
-        min_coverage = load_min_coverage(Path.cwd())
-        write_line("Running tests with coverage instrumentation...\n")
-        args.on_coverage(args, min_coverage, measure(Path.cwd()))
-    except CoverageError as err:
-        raise SystemExit(str(err)) from err
+    min_coverage = load_min_coverage(Path.cwd())
+    write_line("Running tests with coverage instrumentation...\n")
+    args.on_coverage(args, min_coverage, measure(Path.cwd()))
 
 
 def _check_gate(
     args: argparse.Namespace, min_coverage: float, modules: list[ModuleCoverage]
 ) -> None:
-    if not run_covgate(modules, min_coverage, _covgate_options(args)):
-        raise SystemExit(1)
+    run_covgate(modules, min_coverage, _covgate_options(args))
 
 
 def _covgate_options(args: argparse.Namespace) -> CovgateOptions:

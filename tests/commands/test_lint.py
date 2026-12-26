@@ -165,12 +165,11 @@ def test_lint_handler_runs_lint(lint_calls: list[LintOptions]) -> None:
     ]
 
 
-def test_lint_handler_exits_on_lint_error(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lint_handler_raises_lint_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(lint, "run_lint", _fail_lint)
     args = _parse([])
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(LintError):
         args.handler(args)
-    assert isinstance(excinfo.value.__cause__, LintError)
 
 
 def _fail_lint(_opts: LintOptions) -> None:

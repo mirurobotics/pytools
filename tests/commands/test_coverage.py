@@ -15,9 +15,8 @@ type Call = tuple[object, ...]
 def service_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[Call]:
     calls: list[Call] = []
 
-    def run_covgate(*args: object) -> bool:
+    def run_covgate(*args: object) -> None:
         calls.append(("covgate", *args))
-        return True
 
     def run_covratchet(*args: object) -> None:
         calls.append(("covratchet", *args))
@@ -81,15 +80,14 @@ def test_covratchet_handler_runs_covratchet(service_calls: list[Call]) -> None:
     assert service_calls == [("covratchet", _measured(), 90.0)]
 
 
-def test_coverage_handler_exits_on_coverage_error(
+def test_coverage_handler_raises_measure_error(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(coverage, "measure", _fail_measure)
     args = _parse(["covgate"])
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CoverageError):
         args.handler(args)
     out = capsys.readouterr().out
-    assert isinstance(excinfo.value.__cause__, CoverageError)
     assert out == "Running tests with coverage instrumentation...\n\n"
 
 
@@ -100,34 +98,31 @@ def _fail_measure(_root: Path) -> list[ModuleCoverage]:
 def test_covgate_rejects_bad_policy(measured_roots: list[Path], tmp_path: Path) -> None:
     (tmp_path / "pytools.toml").write_text("min_coverage = 70")
     args = _parse(["covgate"])
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CoverageError):
         args.handler(args)
-    assert isinstance(excinfo.value.__cause__, CoverageError)
     assert measured_roots == []
 
 
-def test_covratchet_handler_exits_on_write_error(
+def test_covratchet_handler_raises_write_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(coverage, "measure", _measure)
-    monkeypatch.setattr(coverage, "run_covratchet", _fail_ratchet)
+    monkeypatch.setattr(coverage, "run_covratchet", _fail_run)
     args = _parse(["covratchet"])
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CoverageError):
         args.handler(args)
-    assert isinstance(excinfo.value.__cause__, CoverageError)
 
 
-def _fail_ratchet(*_args: object) -> None:
+def _fail_run(*_args: object) -> None:
     raise CoverageError
 
 
-def test_covgate_handler_exits_below_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_covgate_handler_raises_below_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(coverage, "measure", _measure)
-    monkeypatch.setattr(coverage, "run_covgate", lambda *_args: False)
+    monkeypatch.setattr(coverage, "run_covgate", _fail_run)
     args = _parse(["covgate"])
-    with pytest.raises(SystemExit) as excinfo:
+    with pytest.raises(CoverageError):
         args.handler(args)
-    assert excinfo.value.code == 1
 
 
 def _measure(_root: Path) -> list[ModuleCoverage]:
