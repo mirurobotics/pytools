@@ -113,10 +113,6 @@ def test_covratchet_handler_raises_write_error(
         args.handler(args)
 
 
-def _fail_run(*_args: object) -> None:
-    raise CoverageError
-
-
 def test_covgate_handler_raises_below_minimum(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(coverage, "measure", _measure)
     monkeypatch.setattr(coverage, "run_covgate", _fail_run)
@@ -131,6 +127,10 @@ def _measure(_root: Path) -> list[ModuleCoverage]:
 
 def _measured() -> list[ModuleCoverage]:
     return [ModuleCoverage("app", Path("src/app/.covgate"), 90.0, 50.0)]
+
+
+def _fail_run(*_args: object) -> None:
+    raise CoverageError
 
 
 def _parse(argv: list[str]) -> argparse.Namespace:

@@ -39,6 +39,10 @@ class Store:
         pytest.param("quit()\n", "quit", id="builtin-quit"),
         pytest.param("raise SystemExit\n", "SystemExit", id="raise-class"),
         pytest.param("raise SystemExit('x')\n", "SystemExit", id="raise-instance"),
+        pytest.param("if debug: exit()\n", "exit", id="other-if"),
+        pytest.param(
+            "if __name__ != '__main__': exit()\n", "exit", id="not-main-block"
+        ),
     ],
 )
 def test_check_reports_program_exits(parse: Parse, source: str, ending: str) -> None:
@@ -52,6 +56,15 @@ def test_check_reports_nested_exits_in_line_order(parse: Parse) -> None:
 
 def test_check_allows_only_main_block(parse: Parse) -> None:
     assert programexit.check(parse(_MAIN_BLOCK)) == [_exit(6, "sys.exit")]
+
+
+def _exit(line: int, ending: str) -> Diagnostic:
+    return Diagnostic(
+        "a.py",
+        line,
+        f"{ending} ends the program; raise an error or return an exit code,"
+        " since only the __main__ block may end the program",
+    )
 
 
 @pytest.mark.parametrize(
@@ -86,12 +99,3 @@ def test_check_skips_test_files(parse: Parse, path: str) -> None:
 )
 def test_check_respects_nolint(parse: Parse, source: str) -> None:
     assert programexit.check(parse(source)) == []
-
-
-def _exit(line: int, ending: str) -> Diagnostic:
-    return Diagnostic(
-        "a.py",
-        line,
-        f"{ending} ends the program; raise an error or return an exit code,"
-        " since only the __main__ block may end the program",
-    )

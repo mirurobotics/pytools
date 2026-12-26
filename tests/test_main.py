@@ -1,5 +1,6 @@
 import runpy
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -35,3 +36,14 @@ def test_main_runs_as_script(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SystemExit) as raised:
         runpy.run_path(entry.__file__, run_name="__main__")
     assert raised.value.code == 0
+
+
+def test_main_exits_one_on_failure_as_script(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "pytools.toml").write_text("min_coverage = 70")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["pytools", "covgate"])
+    with pytest.raises(SystemExit) as raised:
+        runpy.run_path(entry.__file__, run_name="__main__")
+    assert raised.value.code == 1

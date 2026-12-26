@@ -34,9 +34,10 @@ def test_run_covgate_fails_when_any_module_is_below(
         _module(90.0, 89.99),
         dataclasses.replace(_module(90.0, 90.0), name="parser"),
     ]
-    passed = _passes(modules, 80.0, CovgateOptions())
+    with pytest.raises(CoverageError) as raised:
+        run_covgate(modules, 80.0, CovgateOptions())
     out = capsys.readouterr().out
-    assert not passed
+    assert str(raised.value)
     assert "❌ app: 89.99% (requires 90.0%)" in out
     assert "✅ parser: 90.0% (requires 90.0%)" in out
 
